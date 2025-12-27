@@ -19,6 +19,7 @@ from typing import Optional
 import click
 
 from complio.cli import output
+from complio.cli.banner import print_banner
 
 # CLI version (sync with pyproject.toml)
 VERSION = "0.1.0"
@@ -29,7 +30,7 @@ VERSION = "0.1.0"
 # ============================================================================
 
 
-@click.group()
+@click.group(invoke_without_command=True)
 @click.version_option(version=VERSION, prog_name="complio")
 @click.pass_context
 def cli(ctx: click.Context) -> None:
@@ -63,6 +64,12 @@ def cli(ctx: click.Context) -> None:
     """
     # Ensure context object exists for passing data between commands
     ctx.ensure_object(dict)
+
+    # Show banner when no subcommand is provided
+    if ctx.invoked_subcommand is None:
+        print_banner()
+        output.print_message("")
+        click.echo(ctx.get_help())
 
 
 # ============================================================================
