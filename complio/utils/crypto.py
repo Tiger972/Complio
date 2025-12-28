@@ -60,6 +60,7 @@ from complio.utils.exceptions import (
     DecryptionError,
     EncryptionError,
     InvalidCredentialsError,
+    InvalidPasswordError,
 )
 
 # ============================================================================
@@ -91,8 +92,15 @@ FILE_PERMISSIONS_SECURE: int = 0o600
 AWS_ACCESS_KEY_PREFIX: str = "AKIA"
 AWS_ACCESS_KEY_LENGTH: int = 20
 
-# Minimum password length for credential encryption
-MIN_PASSWORD_LENGTH: int = 8
+# Password requirements (NIST/OWASP 2023 best practices)
+MIN_PASSWORD_LENGTH: int = 12  # Increased from 8 to 12 per NIST recommendations
+MAX_PASSWORD_LENGTH: int = 128  # Prevent DoS from extremely long passwords
+
+# Input length limits to prevent DoS attacks
+MAX_ACCESS_KEY_LENGTH: int = 128  # AWS keys are 20 chars, generous buffer
+MAX_SECRET_KEY_LENGTH: int = 128  # AWS secrets are 40 chars, generous buffer
+MAX_SESSION_TOKEN_LENGTH: int = 2048  # Temporary tokens can be longer
+MAX_PROFILE_NAME_LENGTH: int = 64  # Reasonable profile name limit
 
 
 # ============================================================================
@@ -209,7 +217,7 @@ class CredentialManager:
         # ====================================================================
         # STEP 1: Input Validation (Defense in Depth)
         # ====================================================================
-        self._validate_credentials(access_key, secret_key)
+        self._validate_credentials(access_key, secret_key, session_token)
         self._validate_password(password)
         self._validate_profile_name(profile_name)
 
@@ -534,16 +542,23 @@ class CredentialManager:
         # Fernet requires base64-encoded keys
         return base64.urlsafe_b64encode(key_bytes)
 
-    def _validate_credentials(self, access_key: str, secret_key: str) -> None:
-        """Validate AWS credential format.
+    def _validate_credentials(
+        self, access_key: str, secret_key: str, session_token: Optional[str] = None
+    ) -> None:
+        """Validate AWS credential format and length (DoS prevention).
 
         AWS Access Keys have specific format requirements:
         - Access Key: 20 characters, starts with AKIA (long-term) or ASIA (temporary)
         - Secret Key: 40 characters, base64-like format
+        - Session Token: Variable length for temporary credentials
+
+        This method also enforces MAXIMUM length limits to prevent DoS attacks
+        where an attacker provides multi-megabyte inputs causing memory exhaustion.
 
         Args:
             access_key: AWS Access Key ID
             secret_key: AWS Secret Access Key
+            session_token: Optional AWS session token
 
         Raises:
             InvalidCredentialsError: If credentials don't meet requirements
@@ -551,6 +566,30 @@ class CredentialManager:
         Example:
             >>> self._validate_credentials("AKIAIOSFODNN7EXAMPLE", "secret123...")
         """
+        # ====================================================================
+        # Defense against DoS: Check maximum lengths FIRST
+        # ====================================================================
+        if len(access_key) > MAX_ACCESS_KEY_LENGTH:
+            raise InvalidCredentialsError(
+                f"Access key too long: {len(access_key)} chars (max: {MAX_ACCESS_KEY_LENGTH})",
+                details={"field": "access_key", "length": len(access_key)},
+            )
+
+        if len(secret_key) > MAX_SECRET_KEY_LENGTH:
+            raise InvalidCredentialsError(
+                f"Secret key too long: {len(secret_key)} chars (max: {MAX_SECRET_KEY_LENGTH})",
+                details={"field": "secret_key", "length": len(secret_key)},
+            )
+
+        if session_token and len(session_token) > MAX_SESSION_TOKEN_LENGTH:
+            raise InvalidCredentialsError(
+                f"Session token too long: {len(session_token)} chars (max: {MAX_SESSION_TOKEN_LENGTH})",
+                details={"field": "session_token", "length": len(session_token)},
+            )
+
+        # ====================================================================
+        # Standard validation
+        # ====================================================================
         # Check for empty credentials
         if not access_key or not access_key.strip():
             raise InvalidCredentialsError(
@@ -571,7 +610,7 @@ class CredentialManager:
                 details={"field": "access_key"},
             )
 
-        # Validate access key length
+        # Validate access key length (exact length required)
         if len(access_key) != AWS_ACCESS_KEY_LENGTH:
             raise InvalidCredentialsError(
                 f"Invalid access key length: must be {AWS_ACCESS_KEY_LENGTH} characters",
@@ -586,31 +625,111 @@ class CredentialManager:
             )
 
     def _validate_password(self, password: str) -> None:
-        """Validate encryption password.
+        """Validate encryption password strength (CRITICAL SECURITY).
+
+        Password Requirements (NIST/OWASP 2023):
+        - Minimum 12 characters
+        - Maximum 128 characters (DoS prevention)
+        - At least one uppercase letter
+        - At least one lowercase letter
+        - At least one digit
+        - At least one special character
+        - Not a common password
+
+        These requirements prevent:
+        - Brute force attacks (length + complexity)
+        - Dictionary attacks (common password check)
+        - DoS attacks (maximum length)
 
         Args:
             password: User's password
 
         Raises:
-            InvalidCredentialsError: If password doesn't meet requirements
+            InvalidPasswordError: If password doesn't meet requirements
 
         Example:
             >>> self._validate_password("StrongPass123!")
         """
+        # Check for empty password
         if not password or not password.strip():
-            raise InvalidCredentialsError(
+            raise InvalidPasswordError(
                 "Password cannot be empty",
-                details={"field": "password"},
+                details={"requirement": "not_empty"},
             )
 
+        # DoS prevention: Maximum length check
+        if len(password) > MAX_PASSWORD_LENGTH:
+            raise InvalidPasswordError(
+                f"Password too long: {len(password)} chars (max: {MAX_PASSWORD_LENGTH})",
+                details={"requirement": "max_length", "length": len(password)},
+            )
+
+        # Minimum length requirement
         if len(password) < MIN_PASSWORD_LENGTH:
-            raise InvalidCredentialsError(
-                f"Password too short: minimum {MIN_PASSWORD_LENGTH} characters",
-                details={"field": "password", "min_length": MIN_PASSWORD_LENGTH},
+            raise InvalidPasswordError(
+                f"Password must be at least {MIN_PASSWORD_LENGTH} characters long",
+                details={"requirement": "min_length", "current": len(password)},
+            )
+
+        # Complexity requirements
+        if not any(c.isupper() for c in password):
+            raise InvalidPasswordError(
+                "Password must contain at least one uppercase letter (A-Z)",
+                details={"requirement": "uppercase"},
+            )
+
+        if not any(c.islower() for c in password):
+            raise InvalidPasswordError(
+                "Password must contain at least one lowercase letter (a-z)",
+                details={"requirement": "lowercase"},
+            )
+
+        if not any(c.isdigit() for c in password):
+            raise InvalidPasswordError(
+                "Password must contain at least one digit (0-9)",
+                details={"requirement": "digit"},
+            )
+
+        # Special character requirement
+        special_chars = "!@#$%^&*()_+-=[]{}|;:,.<>?"
+        if not any(c in special_chars for c in password):
+            raise InvalidPasswordError(
+                f"Password must contain at least one special character: {special_chars}",
+                details={"requirement": "special_character"},
+            )
+
+        # Check against common passwords (top 20 most common)
+        common_passwords = [
+            "password",
+            "password123",
+            "password1",
+            "12345678",
+            "123456789",
+            "12345678910",
+            "qwerty123",
+            "abc123",
+            "password!",
+            "password1!",
+            "admin123",
+            "admin",
+            "letmein",
+            "welcome123",
+            "monkey",
+            "1234567890",
+            "qwertyuiop",
+            "mypassword",
+            "password123!",
+            "complio123",  # Application-specific
+        ]
+
+        if password.lower() in common_passwords:
+            raise InvalidPasswordError(
+                "Password is too common. Please choose a stronger, unique password.",
+                details={"requirement": "not_common"},
             )
 
     def _validate_profile_name(self, profile_name: str) -> None:
-        """Validate profile name.
+        """Validate profile name (DoS prevention + path traversal protection).
 
         Args:
             profile_name: Profile identifier
@@ -621,6 +740,13 @@ class CredentialManager:
         Example:
             >>> self._validate_profile_name("production")
         """
+        # DoS prevention: Maximum length check
+        if len(profile_name) > MAX_PROFILE_NAME_LENGTH:
+            raise InvalidCredentialsError(
+                f"Profile name too long: {len(profile_name)} chars (max: {MAX_PROFILE_NAME_LENGTH})",
+                details={"field": "profile_name", "length": len(profile_name)},
+            )
+
         if not profile_name or not profile_name.strip():
             raise InvalidCredentialsError(
                 "Profile name cannot be empty",
