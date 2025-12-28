@@ -92,6 +92,17 @@ class CredentialNotFoundError(CredentialError):
     pass
 
 
+class InvalidPasswordError(CredentialError):
+    """Raised when password validation fails.
+
+    Examples:
+        - Password too short (< 8 characters)
+        - Password doesn't meet complexity requirements
+        - Wrong password during decryption
+    """
+    pass
+
+
 class ValidationError(ComplioError):
     """Raised when input validation fails.
 
