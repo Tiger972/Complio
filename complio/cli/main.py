@@ -42,25 +42,31 @@ def cli(ctx: click.Context) -> None:
     \b
     Common Commands:
       configure        Set up AWS credentials securely
+      license          Show license information and pricing
+      activate         Activate a license key
+      scan             Run compliance tests
       list-profiles    Show all stored credential profiles
       remove-profile   Delete a credential profile
-      scan             Run compliance tests (coming soon)
+      deactivate       Deactivate the current license
 
     \b
     Examples:
       # Configure AWS credentials
       complio configure
 
-      # Configure with specific profile
-      complio configure --profile production
+      # Check license status
+      complio license
+
+      # Activate license
+      complio activate --license-key YOUR-KEY
+
+      # Run compliance scan
+      complio scan
 
       # List all profiles
       complio list-profiles
 
-      # Remove a profile
-      complio remove-profile staging
-
-    For more information, visit: https://github.com/complio/complio
+    For more information, visit: https://compl.io
     """
     # Ensure context object exists for passing data between commands
     ctx.ensure_object(dict)
@@ -403,6 +409,20 @@ def remove_profile(profile_name: str, force: bool) -> None:
 from complio.cli.commands.scan import scan
 
 cli.add_command(scan)
+
+
+# ============================================================================
+# LICENSE COMMANDS
+# ============================================================================
+
+# Import and register license commands
+from complio.cli.commands.activate import activate
+from complio.cli.commands.license_info import license_info
+from complio.cli.commands.deactivate import deactivate
+
+cli.add_command(activate)
+cli.add_command(license_info)
+cli.add_command(deactivate)
 
 
 # ============================================================================

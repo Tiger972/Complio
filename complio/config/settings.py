@@ -26,6 +26,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # CONSTANTS
 # ============================================================================
 
+# Application version
+VERSION = "0.1.0"
+
 # Default configuration directory
 DEFAULT_CONFIG_DIR = Path.home() / ".complio"
 DEFAULT_CONFIG_FILE = DEFAULT_CONFIG_DIR / "config.yaml"
@@ -114,6 +117,12 @@ class ComplioSettings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+    )
+
+    # Application Version
+    VERSION: str = Field(
+        default=VERSION,
+        description="Application version",
     )
 
     # AWS Configuration
