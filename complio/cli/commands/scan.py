@@ -28,6 +28,8 @@ from complio.cli.output import ComplianceOutput
 from complio.connectors.aws.client import AWSConnector
 from complio.core.registry import TestRegistry
 from complio.core.runner import TestRunner
+from complio.licensing.exceptions import FeatureNotAvailableError
+from complio.licensing.validator import LicenseValidator
 from complio.reporters.generator import ReportGenerator
 from complio.utils.crypto import CredentialManager
 from complio.utils.logger import get_logger
@@ -122,6 +124,27 @@ def scan(
     if list_tests:
         _list_available_tests(console)
         return
+
+    # ========================================================================
+    # LICENSE VALIDATION - GATE SCANNING FEATURE
+    # ========================================================================
+
+    # Check if scanning is allowed under current license
+    try:
+        validator = LicenseValidator()
+        validator.require_feature("scanning", required_tier="early_access")
+
+        # Log license tier for debugging
+        tier = validator.get_current_tier()
+        logger.info("license_check_passed", tier=tier, feature="scanning")
+
+    except FeatureNotAvailableError as e:
+        # Display upgrade message
+        console.print(str(e), style="yellow")
+        logger.warning("scanning_blocked_by_license", tier=validator.get_current_tier())
+        raise click.Abort()
+
+    # ========================================================================
 
     # Get password from user
     password = output_helper.prompt_password(f"Enter password for profile '{profile}'")
