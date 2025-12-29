@@ -1,0 +1,339 @@
+"""
+Scan command for running compliance tests.
+
+This module implements the 'complio scan' CLI command for executing
+compliance tests and generating reports.
+
+Example:
+    $ complio scan
+    $ complio scan --test s3_encryption
+    $ complio scan --region us-west-2 --output report.json
+"""
+
+from pathlib import Path
+from typing import Optional
+
+import click
+from rich.console import Console
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
+from rich.table import Table
+
+from complio.cli.output import ComplianceOutput
+from complio.connectors.aws.client import AWSConnector
+from complio.core.registry import TestRegistry
+from complio.core.runner import TestRunner
+from complio.reporters.generator import ReportGenerator
+from complio.utils.crypto import CredentialManager
+from complio.utils.logger import get_logger
+
+
+@click.command()
+@click.option(
+    "--profile",
+    default="default",
+    help="AWS credentials profile to use",
+    show_default=True,
+)
+@click.option(
+    "--region",
+    default=None,
+    help="AWS region to scan (uses profile's region if not specified)",
+)
+@click.option(
+    "--test",
+    "test_id",
+    default=None,
+    help="Run specific test only (e.g., 's3_encryption')",
+)
+@click.option(
+    "--output",
+    "-o",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Save report to file (auto-detects format from extension: .json, .md)",
+)
+@click.option(
+    "--format",
+    "output_format",
+    type=click.Choice(["json", "markdown"], case_sensitive=False),
+    default=None,
+    help="Report format (auto-detected from --output if not specified)",
+)
+@click.option(
+    "--parallel",
+    is_flag=True,
+    default=False,
+    help="Run tests in parallel (faster but uses more resources)",
+)
+@click.option(
+    "--list-tests",
+    is_flag=True,
+    default=False,
+    help="List all available tests and exit",
+)
+@click.pass_context
+def scan(
+    ctx: click.Context,
+    profile: str,
+    region: Optional[str],
+    test_id: Optional[str],
+    output: Optional[Path],
+    output_format: Optional[str],
+    parallel: bool,
+    list_tests: bool,
+) -> None:
+    """Run compliance tests on AWS infrastructure.
+
+    Executes ISO 27001 compliance tests against your AWS environment
+    and generates detailed reports with findings and remediation steps.
+
+    Examples:
+
+        # Run all tests on default profile
+        $ complio scan
+
+        # Run specific test
+        $ complio scan --test s3_encryption
+
+        # Scan specific region
+        $ complio scan --region us-west-2
+
+        # Save report to file
+        $ complio scan --output report.json
+        $ complio scan --output report.md --format markdown
+
+        # Run tests in parallel (faster)
+        $ complio scan --parallel
+
+        # List all available tests
+        $ complio scan --list-tests
+    """
+    console = Console()
+    output_helper = ComplianceOutput()
+    logger = get_logger(__name__)
+
+    # List tests and exit if requested
+    if list_tests:
+        _list_available_tests(console)
+        return
+
+    # Get password from user
+    password = output_helper.prompt_password(f"Enter password for profile '{profile}'")
+
+    try:
+        # Initialize credential manager and AWS connector
+        manager = CredentialManager()
+        creds = manager.decrypt_credentials(password=password, profile_name=profile)
+
+        # Use specified region or default from settings
+        from complio.config.settings import get_settings
+        settings = get_settings()
+        scan_region = region or settings.default_region
+
+        connector = AWSConnector(
+            profile_name=profile,
+            region=scan_region,
+            password=password,
+        )
+
+        output_helper.success(f"Connecting to AWS region: {scan_region}")
+
+        if not connector.connect():
+            output_helper.error("Failed to connect to AWS")
+            raise click.Abort()
+
+        # Validate credentials
+        account_info = connector.validate_credentials()
+        account_id = account_info.get("Account", "unknown")
+        output_helper.info(f"Connected to AWS Account: {account_id}")
+
+        # Initialize test runner with progress callback
+        test_count = 0
+        test_total = 0
+
+        def progress_callback(test_name: str, current: int, total: int) -> None:
+            nonlocal test_count, test_total
+            test_count = current
+            test_total = total
+
+        runner = TestRunner(
+            connector=connector,
+            max_workers=4,
+            progress_callback=progress_callback,
+        )
+
+        # Determine which tests to run
+        if test_id:
+            # Run single test
+            registry = TestRegistry()
+            if not registry.test_exists(test_id):
+                output_helper.error(f"Test '{test_id}' not found")
+                available_tests = registry.get_test_ids()
+                output_helper.info(f"Available tests: {', '.join(available_tests)}")
+                raise click.Abort()
+
+            test_ids = [test_id]
+            output_helper.info(f"Running single test: {test_id}")
+        else:
+            # Run all tests
+            test_ids = runner.registry.get_test_ids()
+            output_helper.info(f"Running {len(test_ids)} compliance tests")
+
+        # Execute tests with progress bar
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+            TimeElapsedColumn(),
+            console=console,
+        ) as progress:
+            task = progress.add_task(
+                "[cyan]Running compliance tests...",
+                total=len(test_ids),
+            )
+
+            # Run tests
+            results = runner.run_tests(test_ids, parallel=parallel)
+
+            # Update progress to 100%
+            progress.update(task, completed=len(test_ids))
+
+        # Display results summary
+        _display_results_summary(console, results)
+
+        # Display detailed findings
+        _display_findings(console, results)
+
+        # Save or display report
+        if output:
+            # Auto-detect format from extension if not specified
+            if not output_format:
+                ext = output.suffix.lower()
+                if ext == ".json":
+                    output_format = "json"
+                elif ext in [".md", ".markdown"]:
+                    output_format = "markdown"
+                else:
+                    output_format = "json"  # default
+
+            generator = ReportGenerator()
+            generator.save_report(results, output, output_format)
+            output_helper.success(f"Report saved to: {output}")
+        else:
+            # Display markdown report to console
+            generator = ReportGenerator()
+            if output_format == "json":
+                console.print(generator.generate_json(results))
+            else:
+                console.print(generator.generate_markdown(results))
+
+        # Exit with appropriate code
+        if results.overall_score < 70:
+            output_helper.warning(
+                f"Compliance score ({results.overall_score}%) is below threshold"
+            )
+            raise click.exceptions.Exit(1)
+        elif results.overall_score < 90:
+            output_helper.warning(
+                f"Compliance score ({results.overall_score}%) needs improvement"
+            )
+            raise click.exceptions.Exit(0)
+        else:
+            output_helper.success(f"Compliance score: {results.overall_score}% - PASSED!")
+            raise click.exceptions.Exit(0)
+
+    except Exception as e:
+        logger.error("scan_command_failed", error=str(e))
+        output_helper.error(f"Scan failed: {str(e)}")
+        raise click.Abort()
+
+
+def _list_available_tests(console: Console) -> None:
+    """Display list of available tests."""
+    registry = TestRegistry()
+
+    table = Table(title="Available Compliance Tests", show_header=True)
+    table.add_column("Test ID", style="cyan")
+    table.add_column("Test Name", style="green")
+    table.add_column("ISO 27001 Control", style="yellow")
+
+    # Temporary connector for getting test names (won't be used)
+    from complio.connectors.aws.client import AWSConnector
+    temp_connector = AWSConnector("temp", "us-east-1")
+
+    test_info = {
+        "s3_encryption": "A.10.1.1",
+        "ec2_security_groups": "A.13.1.1",
+        "iam_password_policy": "A.9.4.3",
+        "cloudtrail_logging": "A.12.4.1",
+    }
+
+    for test_id in registry.get_test_ids():
+        test_class = registry.get_test(test_id)
+        test_instance = test_class(temp_connector)
+        control = test_info.get(test_id, "N/A")
+
+        table.add_row(test_id, test_instance.test_name, control)
+
+    console.print(table)
+
+
+def _display_results_summary(console: Console, results) -> None:
+    """Display test results summary table."""
+    table = Table(title="Scan Results Summary", show_header=True)
+    table.add_column("Metric", style="cyan")
+    table.add_column("Value", style="green")
+
+    table.add_row("Total Tests", str(results.total_tests))
+    table.add_row("Passed", f"✅ {results.passed_tests}")
+    table.add_row("Failed", f"❌ {results.failed_tests}")
+    table.add_row("Errors", f"⚠️ {results.error_tests}")
+    table.add_row("Overall Score", f"{results.overall_score}%")
+    table.add_row("Execution Time", f"{results.execution_time:.2f}s")
+
+    console.print()
+    console.print(table)
+    console.print()
+
+
+def _display_findings(console: Console, results) -> None:
+    """Display findings by severity."""
+    from complio.tests_library.base import Severity
+
+    # Count findings by severity
+    severity_counts = {
+        Severity.CRITICAL: 0,
+        Severity.HIGH: 0,
+        Severity.MEDIUM: 0,
+        Severity.LOW: 0,
+    }
+
+    for test_result in results.test_results:
+        for finding in test_result.findings:
+            if finding.severity in severity_counts:
+                severity_counts[finding.severity] += 1
+
+    # Display critical and high findings
+    critical_and_high = []
+    for test_result in results.test_results:
+        for finding in test_result.findings:
+            if finding.severity in [Severity.CRITICAL, Severity.HIGH]:
+                critical_and_high.append((test_result.test_name, finding))
+
+    if critical_and_high:
+        console.print("[bold red]🚨 Critical & High Severity Findings:[/bold red]")
+        console.print()
+
+        for test_name, finding in critical_and_high:
+            severity_color = "red" if finding.severity == Severity.CRITICAL else "orange1"
+            console.print(f"[{severity_color}]● {finding.severity.value}:[/{severity_color}] {finding.title}")
+            console.print(f"  Test: {test_name}")
+            console.print(f"  Resource: {finding.resource_id}")
+            console.print()
