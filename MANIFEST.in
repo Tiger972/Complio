@@ -1,0 +1,38 @@
+# MANIFEST.in - Package distribution file includes
+
+# Include documentation
+include README.md
+include LICENSE
+include CHANGELOG.md
+include QUICKSTART.md
+include TESTING_GUIDE.md
+
+# Include type markers
+include complio/py.typed
+
+# Include package data
+recursive-include complio *.py
+recursive-include complio *.typed
+
+# Exclude unnecessary files
+exclude .gitignore
+exclude .env
+exclude .env.example
+exclude poetry.lock
+
+# Exclude development and testing files
+recursive-exclude tests *
+recursive-exclude docs *
+recursive-exclude .github *
+recursive-exclude .vscode *
+recursive-exclude .idea *
+
+# Exclude Python cache and build artifacts
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude *.so
+global-exclude *.dylib
+global-exclude .DS_Store
+global-exclude *.swp
+global-exclude *.swo
+global-exclude *~
