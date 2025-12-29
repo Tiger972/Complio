@@ -3,9 +3,42 @@ name = "complio"
 version = "0.1.0"
 description = "Compliance-as-Code Platform - Automated ISO 27001 infrastructure compliance testing for AWS"
 authors = ["Complio Team <team@compl.io>"]
+maintainers = ["Complio Team <team@compl.io>"]
 readme = "README.md"
 license = "MIT"
+homepage = "https://compl.io"
+repository = "https://github.com/complio/complio"
+documentation = "https://docs.compl.io"
+keywords = [
+    "compliance",
+    "iso27001",
+    "soc2",
+    "aws",
+    "security",
+    "devops",
+    "infrastructure",
+    "audit",
+    "governance",
+    "cloud-security",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Information Technology",
+    "Topic :: Security",
+    "Topic :: System :: Monitoring",
+    "Topic :: Software Development :: Quality Assurance",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Typing :: Typed",
+]
 packages = [{include = "complio"}]
+include = ["complio/py.typed", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -36,6 +69,7 @@ python-json-logger = "^2.0.7"
 # Utilities
 python-dateutil = "^2.8.2"
 pyyaml = "^6.0.1"
+requests = "^2.31.0"
 
 [tool.poetry.group.dev.dependencies]
 # Testing
