@@ -23,6 +23,7 @@ from typing import Callable, Dict, List, Optional
 
 from complio.connectors.aws.client import AWSConnector
 from complio.core.registry import TestRegistry
+from complio.licensing.validator import LicenseValidator
 from complio.tests_library.base import ComplianceTest, TestResult, TestStatus
 from complio.utils.logger import get_logger
 
@@ -121,6 +122,16 @@ class TestRunner:
         self.max_workers = max_workers
         self.progress_callback = progress_callback
         self.logger = get_logger(__name__)
+
+        # Initialize license validator and log tier
+        self.validator = LicenseValidator()
+        self.tier = self.validator.get_current_tier()
+        self.logger.info(
+            "test_runner_initialized",
+            license_tier=self.tier,
+            max_workers=max_workers,
+            parallel=max_workers > 1
+        )
 
     def run_all(self, parallel: bool = False) -> ScanResults:
         """Run all registered compliance tests.

@@ -287,3 +287,52 @@ def prompt(message: str, default: Optional[str] = None, password: bool = False) 
         return default
 
     return response
+
+
+# ============================================================================
+# OUTPUT HELPER CLASS (FOR COMPATIBILITY)
+# ============================================================================
+
+
+class ComplianceOutput:
+    """
+    Helper class for output operations.
+
+    This class wraps the module-level output functions in a class interface
+    for convenience and compatibility with existing code.
+    """
+
+    @staticmethod
+    def success(message: str, detail: Optional[str] = None) -> None:
+        """Print success message."""
+        success(message, detail)
+
+    @staticmethod
+    def error(message: str, detail: Optional[str] = None, exit_code: int = 1) -> None:
+        """Print error message."""
+        error(message, detail, exit_code)
+
+    @staticmethod
+    def warning(message: str, detail: Optional[str] = None) -> None:
+        """Print warning message."""
+        warning(message, detail)
+
+    @staticmethod
+    def info(message: str, detail: Optional[str] = None) -> None:
+        """Print info message."""
+        info(message, detail)
+
+    @staticmethod
+    def print_message(message: str, style: str = "") -> None:
+        """Print plain message."""
+        print_message(message, style)
+
+    @staticmethod
+    def prompt(message: str, default: Optional[str] = None) -> str:
+        """Prompt user for input."""
+        return prompt(message, default, password=False)
+
+    @staticmethod
+    def prompt_password(message: str) -> str:
+        """Prompt user for password (hidden input)."""
+        return prompt(message, password=True)
