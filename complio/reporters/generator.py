@@ -1,0 +1,282 @@
+"""
+Report generation for compliance scan results.
+
+This module provides formatters for generating compliance reports
+in various formats (JSON, Markdown, HTML, PDF).
+
+Example:
+    >>> from complio.reporters.generator import ReportGenerator
+    >>> generator = ReportGenerator()
+    >>> json_report = generator.generate_json(scan_results)
+    >>> markdown_report = generator.generate_markdown(scan_results)
+"""
+
+import json
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List
+
+from complio.core.runner import ScanResults
+from complio.tests_library.base import Severity, TestStatus
+
+
+class ReportGenerator:
+    """Generate compliance reports in various formats.
+
+    This class provides methods to format ScanResults into
+    different output formats suitable for humans and machines.
+
+    Example:
+        >>> generator = ReportGenerator()
+        >>> json_str = generator.generate_json(results)
+        >>> markdown_str = generator.generate_markdown(results)
+        >>> generator.save_report(results, Path("report.md"), "markdown")
+    """
+
+    def generate_json(self, results: ScanResults) -> str:
+        """Generate JSON format report.
+
+        Args:
+            results: Scan results to format
+
+        Returns:
+            JSON formatted string
+
+        Example:
+            >>> json_report = generator.generate_json(scan_results)
+            >>> with open("report.json", "w") as f:
+            ...     f.write(json_report)
+        """
+        report_data = {
+            "scan_metadata": {
+                "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
+                "region": results.region,
+                "execution_time_seconds": round(results.execution_time, 2),
+            },
+            "summary": {
+                "total_tests": results.total_tests,
+                "passed_tests": results.passed_tests,
+                "failed_tests": results.failed_tests,
+                "error_tests": results.error_tests,
+                "overall_score": results.overall_score,
+                "compliance_status": "COMPLIANT" if results.overall_score >= 90 else "NON_COMPLIANT",
+            },
+            "test_results": [],
+        }
+
+        # Add each test result
+        for test_result in results.test_results:
+            test_data = {
+                "test_id": test_result.test_id,
+                "test_name": test_result.test_name,
+                "status": test_result.status.value,
+                "passed": test_result.passed,
+                "score": test_result.score,
+                "findings_count": len(test_result.findings),
+                "evidence_count": len(test_result.evidence),
+                "findings": [],
+                "evidence": [],
+                "metadata": test_result.metadata,
+            }
+
+            # Add findings
+            for finding in test_result.findings:
+                test_data["findings"].append({
+                    "resource_id": finding.resource_id,
+                    "resource_type": finding.resource_type,
+                    "severity": finding.severity.value,
+                    "title": finding.title,
+                    "description": finding.description,
+                    "remediation": finding.remediation,
+                    "iso27001_control": finding.iso27001_control,
+                    "metadata": finding.metadata,
+                })
+
+            # Add evidence
+            for evidence in test_result.evidence:
+                test_data["evidence"].append({
+                    "resource_id": evidence.resource_id,
+                    "resource_type": evidence.resource_type,
+                    "region": evidence.region,
+                    "timestamp": evidence.timestamp.isoformat() if evidence.timestamp else None,
+                    "data": evidence.data,
+                    "signature": evidence.signature,
+                })
+
+            report_data["test_results"].append(test_data)
+
+        return json.dumps(report_data, indent=2)
+
+    def generate_markdown(self, results: ScanResults) -> str:
+        """Generate Markdown format report.
+
+        Args:
+            results: Scan results to format
+
+        Returns:
+            Markdown formatted string
+
+        Example:
+            >>> md_report = generator.generate_markdown(scan_results)
+            >>> with open("report.md", "w") as f:
+            ...     f.write(md_report)
+        """
+        lines: List[str] = []
+
+        # Header
+        lines.append("# Compliance Scan Report")
+        lines.append("")
+        lines.append(f"**Generated:** {datetime.fromtimestamp(results.timestamp).strftime('%Y-%m-%d %H:%M:%S')}")
+        lines.append(f"**Region:** {results.region}")
+        lines.append(f"**Execution Time:** {results.execution_time:.2f} seconds")
+        lines.append("")
+
+        # Executive Summary
+        lines.append("## Executive Summary")
+        lines.append("")
+
+        compliance_status = "✅ **COMPLIANT**" if results.overall_score >= 90 else "❌ **NON-COMPLIANT**"
+        lines.append(f"**Overall Status:** {compliance_status}")
+        lines.append(f"**Overall Score:** {results.overall_score}%")
+        lines.append("")
+
+        lines.append("### Test Statistics")
+        lines.append("")
+        lines.append(f"- **Total Tests:** {results.total_tests}")
+        lines.append(f"- **Passed:** ✅ {results.passed_tests}")
+        lines.append(f"- **Failed:** ❌ {results.failed_tests}")
+        lines.append(f"- **Errors:** ⚠️ {results.error_tests}")
+        lines.append("")
+
+        # Test Results
+        lines.append("## Test Results")
+        lines.append("")
+
+        for test_result in results.test_results:
+            # Test header
+            status_emoji = {
+                TestStatus.PASSED: "✅",
+                TestStatus.WARNING: "⚠️",
+                TestStatus.FAILED: "❌",
+                TestStatus.ERROR: "🚫",
+            }.get(test_result.status, "❓")
+
+            lines.append(f"### {status_emoji} {test_result.test_name}")
+            lines.append("")
+            lines.append(f"**Test ID:** `{test_result.test_id}`")
+            lines.append(f"**Status:** {test_result.status.value}")
+            lines.append(f"**Score:** {test_result.score}%")
+            lines.append(f"**ISO 27001 Control:** {test_result.metadata.get('iso27001_control', 'N/A')}")
+            lines.append("")
+
+            # Findings
+            if test_result.findings:
+                lines.append(f"**Findings:** {len(test_result.findings)}")
+                lines.append("")
+
+                for finding in test_result.findings:
+                    severity_emoji = {
+                        Severity.CRITICAL: "🔴",
+                        Severity.HIGH: "🟠",
+                        Severity.MEDIUM: "🟡",
+                        Severity.LOW: "🔵",
+                        Severity.INFO: "ℹ️",
+                    }.get(finding.severity, "❓")
+
+                    lines.append(f"#### {severity_emoji} {finding.severity.value}: {finding.title}")
+                    lines.append("")
+                    lines.append(f"**Resource:** `{finding.resource_id}` ({finding.resource_type})")
+                    lines.append("")
+                    lines.append(f"**Description:**")
+                    lines.append(f"{finding.description}")
+                    lines.append("")
+                    lines.append(f"**Remediation:**")
+                    lines.append(f"{finding.remediation}")
+                    lines.append("")
+            else:
+                lines.append("**Findings:** None - All checks passed ✅")
+                lines.append("")
+
+            lines.append("---")
+            lines.append("")
+
+        # Summary Statistics
+        lines.append("## Summary Statistics")
+        lines.append("")
+
+        # Count findings by severity
+        severity_counts: Dict[Severity, int] = {
+            Severity.CRITICAL: 0,
+            Severity.HIGH: 0,
+            Severity.MEDIUM: 0,
+            Severity.LOW: 0,
+            Severity.INFO: 0,
+        }
+
+        for test_result in results.test_results:
+            for finding in test_result.findings:
+                severity_counts[finding.severity] += 1
+
+        lines.append("### Findings by Severity")
+        lines.append("")
+        lines.append(f"- 🔴 **CRITICAL:** {severity_counts[Severity.CRITICAL]}")
+        lines.append(f"- 🟠 **HIGH:** {severity_counts[Severity.HIGH]}")
+        lines.append(f"- 🟡 **MEDIUM:** {severity_counts[Severity.MEDIUM]}")
+        lines.append(f"- 🔵 **LOW:** {severity_counts[Severity.LOW]}")
+        lines.append(f"- ℹ️ **INFO:** {severity_counts[Severity.INFO]}")
+        lines.append("")
+
+        # Recommendations
+        if severity_counts[Severity.CRITICAL] > 0 or severity_counts[Severity.HIGH] > 0:
+            lines.append("## 🚨 Immediate Actions Required")
+            lines.append("")
+            lines.append("This scan identified CRITICAL or HIGH severity findings that require immediate attention:")
+            lines.append("")
+
+            for test_result in results.test_results:
+                for finding in test_result.findings:
+                    if finding.severity in [Severity.CRITICAL, Severity.HIGH]:
+                        lines.append(f"- **{finding.title}** ({finding.severity.value})")
+
+            lines.append("")
+
+        # Footer
+        lines.append("---")
+        lines.append("")
+        lines.append("*Report generated by Complio - Compliance-as-Code Platform*")
+        lines.append("")
+
+        return "\n".join(lines)
+
+    def save_report(
+        self,
+        results: ScanResults,
+        output_path: Path,
+        format: str = "json",
+    ) -> None:
+        """Save report to file.
+
+        Args:
+            results: Scan results to save
+            output_path: Path to output file
+            format: Report format ("json" or "markdown")
+
+        Raises:
+            ValueError: If format is not supported
+
+        Example:
+            >>> generator.save_report(results, Path("report.json"), "json")
+            >>> generator.save_report(results, Path("report.md"), "markdown")
+        """
+        if format == "json":
+            content = self.generate_json(results)
+        elif format == "markdown":
+            content = self.generate_markdown(results)
+        else:
+            raise ValueError(f"Unsupported format: {format}. Use 'json' or 'markdown'")
+
+        # Ensure parent directory exists
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Write report
+        output_path.write_text(content, encoding="utf-8")
