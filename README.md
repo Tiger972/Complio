@@ -19,9 +19,10 @@ Compl.io is a Python CLI tool that automates compliance testing for cloud infras
 
 - 🔒 **Secure Credential Management**: AES-256 encrypted credential storage
 - 🎨 **Rich CLI Interface**: Interactive commands with beautiful terminal output
-- 🔍 **Automated Testing**: 40+ ISO 27001 Annex A compliance tests (coming soon)
-- 📊 **Evidence Reports**: Markdown, JSON, and PDF report generation (coming soon)
-- 🔐 **Cryptographic Signing**: SHA-256 signed evidence for audit trails (coming soon)
+- 🔍 **Automated Testing**: 4 ISO 27001 Annex A compliance tests (40+ coming soon)
+- 📊 **Evidence Reports**: Markdown and JSON report generation
+- 🔐 **Cryptographic Signing**: SHA-256 signed evidence for audit trails
+- ⚡ **Parallel Execution**: Run tests concurrently for faster scans
 - 🎯 **Production-Ready**: Built with security-first principles
 
 ## Installation
@@ -50,6 +51,22 @@ poetry run complio configure
 # List all configured profiles
 poetry run complio list-profiles
 
+# Run compliance scan
+poetry run complio scan
+
+# List available tests
+poetry run complio scan --list-tests
+
+# Run specific test
+poetry run complio scan --test s3_encryption
+
+# Run in parallel mode
+poetry run complio scan --parallel
+
+# Save report to file
+poetry run complio scan --output report.json --format json
+poetry run complio scan --output report.md --format markdown
+
 # Remove a profile
 poetry run complio remove-profile <profile-name>
 ```
@@ -68,18 +85,27 @@ For detailed testing instructions, see:
 
 ## Development Status
 
-**Current Phase**: MVP Development (Week 2/10)
-**Status**: ✅ Credential Management + Interactive CLI Complete
+**Current Phase**: MVP Development (Week 4/10)
+**Status**: ✅ Compliance Testing Framework Complete
 
 ### Completed Features
 - ✅ Week 1: Secure credential encryption and storage
 - ✅ Week 2: Interactive CLI with rich terminal output
-- ✅ 50 tests passing (82% coverage)
+- ✅ Week 3: AWS Connector with boto3 integration
+- ✅ Week 4: First 4 Compliance Tests + Test Execution Framework
+  - S3 Encryption (ISO 27001 A.8.2.3)
+  - EC2 Security Groups (ISO 27001 A.13.1.1)
+  - IAM Password Policy (ISO 27001 A.9.4.3)
+  - CloudTrail Logging (ISO 27001 A.12.4.1)
+  - Test Runner with parallel execution
+  - Report generation (JSON and Markdown)
+  - Rich CLI with progress bars
+- ✅ 131 tests passing (security audit completed)
 
 ### Coming Soon
-- 🚧 Week 3: AWS Connector (boto3 integration)
-- 🚧 Week 4: First Compliance Tests (S3, EC2, IAM)
-- 🚧 Week 5: Report Generation (Markdown, JSON, PDF)
+- 🚧 Week 5: Expand test coverage (10+ tests)
+- 🚧 Week 6: PDF report generation
+- 🚧 Week 7: Advanced evidence collection
 
 ## Testing
 
@@ -87,7 +113,11 @@ For detailed testing instructions, see:
 # Run all tests
 poetry run pytest tests/ -v
 
-# Expected: 50 passed, 82% coverage
+# Expected: 131 passed (includes security audit tests)
+
+# Run compliance scan on AWS
+poetry run complio scan --list-tests
+poetry run complio scan
 ```
 
 ## License
