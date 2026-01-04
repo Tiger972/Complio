@@ -1,11 +1,14 @@
 """
 AWS connector using boto3.
 
-This module provides AWS connectivity using encrypted credentials from
-the credential manager and boto3 SDK.
+This module provides AWS connectivity using standard AWS credentials (from
+~/.aws/credentials, environment variables, or IAM roles) via boto3 SDK.
 
 Security Features:
-    - Credentials loaded from encrypted storage
+    - Uses boto3's standard credential chain
+    - Reads from ~/.aws/credentials (same as AWS CLI)
+    - Supports environment variables and IAM roles
+    - Optional encrypted credential storage (legacy mode)
     - STS validation before use
     - Configurable timeouts
     - Automatic retry with exponential backoff
@@ -13,7 +16,8 @@ Security Features:
 
 Example:
     >>> from complio.connectors.aws.client import AWSConnector
-    >>> connector = AWSConnector(profile_name="production", region="us-east-1")
+    >>> # Uses credentials from ~/.aws/credentials (no password needed)
+    >>> connector = AWSConnector(profile_name="default", region="us-east-1")
     >>> connector.connect()
     >>> # Validate credentials
     >>> result = connector.validate_credentials()
@@ -43,18 +47,20 @@ logger = get_logger(__name__)
 class AWSConnector(CloudConnector):
     """AWS cloud connector using boto3.
 
-    Manages AWS connections using credentials from the encrypted credential store.
-    Provides boto3 clients for various AWS services with proper configuration.
+    Manages AWS connections using standard AWS credentials (from ~/.aws/credentials,
+    environment variables, or IAM roles). Optionally supports encrypted credential
+    storage for legacy compatibility.
 
     Attributes:
-        profile_name: Credential profile name
+        profile_name: Credential profile name (from ~/.aws/credentials)
         region: AWS region
-        password: Encryption password for credentials (not stored)
+        password: Optional password for encrypted credentials (legacy mode)
         session: Boto3 session (created on connect)
         connected: Connection status
 
     Example:
-        >>> connector = AWSConnector("production", "us-east-1", password="...")
+        >>> # Standard usage (reads from ~/.aws/credentials)
+        >>> connector = AWSConnector("default", "us-east-1")
         >>> connector.connect()
         >>> s3_client = connector.get_client("s3")
         >>> buckets = s3_client.list_buckets()
@@ -69,12 +75,13 @@ class AWSConnector(CloudConnector):
         """Initialize AWS connector.
 
         Args:
-            profile_name: Name of credential profile to use
+            profile_name: Name of credential profile (from ~/.aws/credentials)
             region: AWS region (defaults to settings.default_region)
-            password: Password to decrypt credentials (will prompt if not provided)
+            password: Optional password for encrypted credentials (legacy mode only)
 
         Example:
-            >>> connector = AWSConnector("production", "us-east-1")
+            >>> # Uses standard AWS credentials (no password)
+            >>> connector = AWSConnector("default", "us-east-1")
         """
         settings = get_settings()
         region = region or settings.default_region
@@ -88,9 +95,11 @@ class AWSConnector(CloudConnector):
         self._user_arn: Optional[str] = None
 
     def connect(self) -> bool:
-        """Connect to AWS using encrypted credentials.
+        """Connect to AWS using standard AWS credentials.
 
-        Loads credentials from encrypted storage and creates boto3 session.
+        Uses boto3's default credential chain (reads from ~/.aws/credentials, environment
+        variables, EC2 instance metadata, etc). Falls back to encrypted credentials if
+        password is explicitly provided.
 
         Returns:
             True if connection successful
@@ -106,36 +115,44 @@ class AWSConnector(CloudConnector):
         logger.info("connecting_to_aws", profile=self.profile_name, region=self.region)
 
         try:
-            # Load encrypted credentials
-            manager = CredentialManager()
+            # If password is provided, use encrypted credentials (legacy mode)
+            if self.password:
+                logger.debug("using_encrypted_credentials", profile=self.profile_name)
+                manager = CredentialManager()
 
-            # Get password if not provided
-            if not self.password:
-                from complio.cli import output
-                self.password = output.prompt(
-                    f"Enter password for profile '{self.profile_name}'",
-                    password=True
+                # Decrypt credentials
+                try:
+                    credentials = manager.decrypt_credentials(
+                        password=self.password,
+                        profile_name=self.profile_name
+                    )
+                except CredentialNotFoundError as e:
+                    raise AWSCredentialsError(
+                        f"Profile '{self.profile_name}' not found in encrypted storage.",
+                        details={"profile": self.profile_name}
+                    ) from e
+
+                # Create boto3 session with explicit credentials
+                self.session = boto3.Session(
+                    aws_access_key_id=credentials["access_key"],
+                    aws_secret_access_key=credentials["secret_key"],
+                    aws_session_token=credentials.get("session_token"),
+                    region_name=self.region
                 )
+            else:
+                # Use standard AWS credential chain (default behavior)
+                # This reads from:
+                # 1. ~/.aws/credentials (AWS config file)
+                # 2. Environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
+                # 3. IAM role (for EC2 instances)
+                # 4. Other boto3 credential providers
+                logger.debug("using_standard_aws_credentials", profile=self.profile_name)
 
-            # Decrypt credentials
-            try:
-                credentials = manager.decrypt_credentials(
-                    password=self.password,
-                    profile_name=self.profile_name
+                # Create boto3 session using profile from ~/.aws/credentials
+                self.session = boto3.Session(
+                    profile_name=self.profile_name if self.profile_name != "default" else None,
+                    region_name=self.region
                 )
-            except CredentialNotFoundError as e:
-                raise AWSCredentialsError(
-                    f"Profile '{self.profile_name}' not found. Run 'complio configure' first.",
-                    details={"profile": self.profile_name}
-                ) from e
-
-            # Create boto3 session
-            self.session = boto3.Session(
-                aws_access_key_id=credentials["access_key"],
-                aws_secret_access_key=credentials["secret_key"],
-                aws_session_token=credentials.get("session_token"),
-                region_name=self.region
-            )
 
             self.connected = True
             logger.info("aws_connection_established", profile=self.profile_name, region=self.region)
