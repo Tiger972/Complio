@@ -36,6 +36,7 @@ class TestStatus(str, Enum):
     """Test execution status."""
 
     PASSED = "passed"
+    WARNING = "warning"
     FAILED = "failed"
     SKIPPED = "skipped"
     ERROR = "error"
