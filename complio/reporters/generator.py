@@ -69,7 +69,7 @@ class ReportGenerator:
             test_data = {
                 "test_id": test_result.test_id,
                 "test_name": test_result.test_name,
-                "status": test_result.status.value,
+                "status": test_result.status,  # Already a string due to use_enum_values=True
                 "passed": test_result.passed,
                 "score": test_result.score,
                 "findings_count": len(test_result.findings),
@@ -84,7 +84,7 @@ class ReportGenerator:
                 test_data["findings"].append({
                     "resource_id": finding.resource_id,
                     "resource_type": finding.resource_type,
-                    "severity": finding.severity.value,
+                    "severity": finding.severity,  # Already a string due to use_enum_values=True
                     "title": finding.title,
                     "description": finding.description,
                     "remediation": finding.remediation,
@@ -154,17 +154,18 @@ class ReportGenerator:
 
         for test_result in results.test_results:
             # Test header
+            # Use string keys since test_result.status is a string (due to use_enum_values=True)
             status_emoji = {
-                TestStatus.PASSED: "✅",
-                TestStatus.WARNING: "⚠️",
-                TestStatus.FAILED: "❌",
-                TestStatus.ERROR: "🚫",
+                "passed": "✅",
+                "warning": "⚠️",
+                "failed": "❌",
+                "error": "🚫",
             }.get(test_result.status, "❓")
 
             lines.append(f"### {status_emoji} {test_result.test_name}")
             lines.append("")
             lines.append(f"**Test ID:** `{test_result.test_id}`")
-            lines.append(f"**Status:** {test_result.status.value}")
+            lines.append(f"**Status:** {test_result.status}")  # Already a string
             lines.append(f"**Score:** {test_result.score}%")
             lines.append(f"**ISO 27001 Control:** {test_result.metadata.get('iso27001_control', 'N/A')}")
             lines.append("")
@@ -175,15 +176,16 @@ class ReportGenerator:
                 lines.append("")
 
                 for finding in test_result.findings:
+                    # Use string keys since finding.severity is a string (due to use_enum_values=True)
                     severity_emoji = {
-                        Severity.CRITICAL: "🔴",
-                        Severity.HIGH: "🟠",
-                        Severity.MEDIUM: "🟡",
-                        Severity.LOW: "🔵",
-                        Severity.INFO: "ℹ️",
+                        "critical": "🔴",
+                        "high": "🟠",
+                        "medium": "🟡",
+                        "low": "🔵",
+                        "info": "ℹ️",
                     }.get(finding.severity, "❓")
 
-                    lines.append(f"#### {severity_emoji} {finding.severity.value}: {finding.title}")
+                    lines.append(f"#### {severity_emoji} {finding.severity}: {finding.title}")  # severity is already a string
                     lines.append("")
                     lines.append(f"**Resource:** `{finding.resource_id}` ({finding.resource_type})")
                     lines.append("")
@@ -205,12 +207,13 @@ class ReportGenerator:
         lines.append("")
 
         # Count findings by severity
-        severity_counts: Dict[Severity, int] = {
-            Severity.CRITICAL: 0,
-            Severity.HIGH: 0,
-            Severity.MEDIUM: 0,
-            Severity.LOW: 0,
-            Severity.INFO: 0,
+        # Use string keys since finding.severity is a string (due to use_enum_values=True)
+        severity_counts: Dict[str, int] = {
+            "critical": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+            "info": 0,
         }
 
         for test_result in results.test_results:
@@ -219,15 +222,15 @@ class ReportGenerator:
 
         lines.append("### Findings by Severity")
         lines.append("")
-        lines.append(f"- 🔴 **CRITICAL:** {severity_counts[Severity.CRITICAL]}")
-        lines.append(f"- 🟠 **HIGH:** {severity_counts[Severity.HIGH]}")
-        lines.append(f"- 🟡 **MEDIUM:** {severity_counts[Severity.MEDIUM]}")
-        lines.append(f"- 🔵 **LOW:** {severity_counts[Severity.LOW]}")
-        lines.append(f"- ℹ️ **INFO:** {severity_counts[Severity.INFO]}")
+        lines.append(f"- 🔴 **CRITICAL:** {severity_counts['critical']}")
+        lines.append(f"- 🟠 **HIGH:** {severity_counts['high']}")
+        lines.append(f"- 🟡 **MEDIUM:** {severity_counts['medium']}")
+        lines.append(f"- 🔵 **LOW:** {severity_counts['low']}")
+        lines.append(f"- ℹ️ **INFO:** {severity_counts['info']}")
         lines.append("")
 
         # Recommendations
-        if severity_counts[Severity.CRITICAL] > 0 or severity_counts[Severity.HIGH] > 0:
+        if severity_counts["critical"] > 0 or severity_counts["high"] > 0:
             lines.append("## 🚨 Immediate Actions Required")
             lines.append("")
             lines.append("This scan identified CRITICAL or HIGH severity findings that require immediate attention:")
@@ -235,8 +238,9 @@ class ReportGenerator:
 
             for test_result in results.test_results:
                 for finding in test_result.findings:
-                    if finding.severity in [Severity.CRITICAL, Severity.HIGH]:
-                        lines.append(f"- **{finding.title}** ({finding.severity.value})")
+                    # finding.severity is a string, so compare with strings
+                    if finding.severity in ["critical", "high"]:
+                        lines.append(f"- **{finding.title}** ({finding.severity})")  # severity is already a string
 
             lines.append("")
 
