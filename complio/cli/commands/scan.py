@@ -170,21 +170,6 @@ def scan(
         account_id = account_info.get("account_id", "unknown")
         output_helper.info(f"Connected to AWS Account: {account_id}")
 
-        # Initialize test runner with progress callback
-        test_count = 0
-        test_total = 0
-
-        def progress_callback(test_name: str, current: int, total: int) -> None:
-            nonlocal test_count, test_total
-            test_count = current
-            test_total = total
-
-        runner = TestRunner(
-            connector=connector,
-            max_workers=4,
-            progress_callback=progress_callback,
-        )
-
         # Determine which tests to run
         if test_id:
             # Run single test
@@ -199,7 +184,8 @@ def scan(
             output_helper.info(f"Running single test: {test_id}")
         else:
             # Run all tests
-            test_ids = runner.registry.get_test_ids()
+            registry = TestRegistry()
+            test_ids = registry.get_test_ids()
             output_helper.info(f"Running {len(test_ids)} compliance tests")
 
         # Execute tests with progress bar
@@ -211,16 +197,28 @@ def scan(
             TimeElapsedColumn(),
             console=console,
         ) as progress:
-            task = progress.add_task(
+            progress_task = progress.add_task(
                 "[cyan]Running compliance tests...",
                 total=len(test_ids),
+            )
+
+            # Define progress callback to update Rich progress bar
+            def progress_callback(test_name: str, current: int, total: int) -> None:
+                """Update progress bar after each test completes."""
+                progress.update(progress_task, completed=current)
+
+            # Initialize test runner with progress callback
+            runner = TestRunner(
+                connector=connector,
+                max_workers=4,
+                progress_callback=progress_callback,
             )
 
             # Run tests
             results = runner.run_tests(test_ids, parallel=parallel)
 
-            # Update progress to 100%
-            progress.update(task, completed=len(test_ids))
+            # Ensure progress is at 100%
+            progress.update(progress_task, completed=len(test_ids))
 
         # Display results summary
         _display_results_summary(console, results)
