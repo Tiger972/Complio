@@ -39,9 +39,10 @@ TEST_LICENSE_KEYS = [
 ]
 
 # License API URL (configurable for testing)
+# Default to Vercel backend production URL
 LICENSE_API_URL = os.getenv(
     "COMPLIO_LICENSE_API_URL",
-    "https://api.compl.io/v1/licenses/validate"
+    "https://complio-backend.vercel.app/api/validate-license"
 )
 
 # ============================================================================
@@ -362,25 +363,37 @@ class LicenseValidator:
 
             if response.status_code == 200:
                 data = response.json()
-                logger.info("license_validation_success", tier=data.get("tier"))
 
+                # Check if license is valid (backend returns {"valid": true/false})
+                if not data.get("valid", False):
+                    error_msg = data.get("error", "License validation failed")
+                    logger.warning("license_validation_rejected", error=error_msg)
+                    raise InvalidLicenseError(f"License key rejected: {error_msg}")
+
+                # License is valid - extract data
+                tier_raw = data.get("tier", "free")
+                # Convert backend tier format (EARLY_ACCESS) to internal format (early_access)
+                tier = tier_raw.lower() if tier_raw else "free"
+
+                logger.info("license_validation_success", tier=tier, status=data.get("status"))
+
+                # Build LicenseInfo from backend response
                 return LicenseInfo(
-                    valid=data.get("valid", False),
-                    tier=data.get("tier", "free"),
-                    early_access=data.get("early_access", False),
-                    expires=datetime.fromisoformat(data["expires"]) if data.get("expires") else None,
-                    features=data.get("features", []),
+                    valid=True,
+                    tier=tier,
+                    early_access=(tier == "early_access"),
+                    expires=None,  # Currently no expiration for subscriptions
+                    features=TIER_FEATURES.get(tier, []),
                     email=data.get("email"),
-                    company=data.get("company"),
-                    locked_price=data.get("locked_price"),
-                    founder_badge=data.get("founder_badge", False),
-                    activated_at=datetime.fromisoformat(data["activated_at"]) if data.get("activated_at") else None,
-                    metadata=data.get("metadata", {})
+                    company=None,  # Not provided by backend yet
+                    locked_price=99.0 if tier == "early_access" else None,
+                    founder_badge=(tier == "early_access"),  # All early access are founders
+                    activated_at=datetime.now(),  # Use current time (could be tracked in backend)
+                    metadata={
+                        "status": data.get("status"),
+                        "validated_via": "production_api"
+                    }
                 )
-
-            elif response.status_code == 401:
-                logger.warning("license_validation_rejected", status=401)
-                raise InvalidLicenseError("License key not recognized or invalid")
 
             else:
                 logger.error(
@@ -389,7 +402,7 @@ class LicenseValidator:
                     response=response.text[:200]
                 )
                 raise LicenseAPIError(
-                    f"Unexpected response from license API",
+                    f"License API returned status {response.status_code}",
                     status_code=response.status_code
                 )
 
