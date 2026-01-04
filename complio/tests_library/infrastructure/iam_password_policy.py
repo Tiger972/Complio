@@ -80,6 +80,8 @@ class IAMPasswordPolicyTest(ComplianceTest):
         super().__init__(
             test_id="iam_password_policy",
             test_name="IAM Password Policy Compliance",
+            description="Verifies that a strong password policy is configured requiring minimum length, complexity, expiration, and reuse prevention",
+            control_id="A.9.4.3",
             connector=connector,
         )
         self.logger = get_logger(__name__)
