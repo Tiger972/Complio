@@ -31,7 +31,6 @@ from complio.core.runner import TestRunner
 from complio.licensing.exceptions import FeatureNotAvailableError
 from complio.licensing.validator import LicenseValidator
 from complio.reporters.generator import ReportGenerator
-from complio.utils.crypto import CredentialManager
 from complio.utils.logger import get_logger
 
 
@@ -146,23 +145,18 @@ def scan(
 
     # ========================================================================
 
-    # Get password from user
-    password = output_helper.prompt_password(f"Enter password for profile '{profile}'")
+    # Use specified region or default from settings
+    from complio.config.settings import get_settings
+    settings = get_settings()
+    scan_region = region or settings.default_region
 
     try:
-        # Initialize credential manager and AWS connector
-        manager = CredentialManager()
-        creds = manager.decrypt_credentials(password=password, profile_name=profile)
-
-        # Use specified region or default from settings
-        from complio.config.settings import get_settings
-        settings = get_settings()
-        scan_region = region or settings.default_region
-
+        # Initialize AWS connector with standard credentials (no password needed)
+        # Reads from ~/.aws/credentials automatically
         connector = AWSConnector(
             profile_name=profile,
             region=scan_region,
-            password=password,
+            password=None,  # Use standard AWS credential chain
         )
 
         output_helper.success(f"Connecting to AWS region: {scan_region}")
@@ -173,7 +167,7 @@ def scan(
 
         # Validate credentials
         account_info = connector.validate_credentials()
-        account_id = account_info.get("Account", "unknown")
+        account_id = account_info.get("account_id", "unknown")
         output_helper.info(f"Connected to AWS Account: {account_id}")
 
         # Initialize test runner with progress callback
