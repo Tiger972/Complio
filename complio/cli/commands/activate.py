@@ -27,7 +27,7 @@ console = Console()
     "-k",
     required=True,
     prompt="Enter your license key",
-    help="License key in format XXXX-XXXX-XXXX-XXXX",
+    help="License key in format COMPL-XXXX-XXXX-XXXX-XXXX",
 )
 @click.pass_context
 def activate(ctx: click.Context, license_key: str) -> None:
@@ -38,7 +38,7 @@ def activate(ctx: click.Context, license_key: str) -> None:
     for offline validation. Early Access founders receive special recognition.
 
     Example:
-        complio activate --license-key TEST-TEST-TEST-TEST
+        complio activate --license-key COMPL-A3F2-9B4C-D8E1-7F2A
     """
     logger.info("activate_command_started", key_masked=_mask_key(license_key))
 
