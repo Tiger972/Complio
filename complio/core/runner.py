@@ -67,6 +67,9 @@ class ScanResults:
                 self.passed_tests += 1
             elif result.status == TestStatus.ERROR:
                 self.error_tests += 1
+            elif result.status == TestStatus.WARNING:
+                # WARNING counts as passed (score >= 70) but with findings
+                self.passed_tests += 1
             else:
                 self.failed_tests += 1
 
