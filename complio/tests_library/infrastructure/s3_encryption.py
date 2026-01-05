@@ -62,9 +62,10 @@ class S3EncryptionTest(ComplianceTest):
         super().__init__(
             test_id="s3_encryption",
             test_name="S3 Bucket Encryption Check",
-            description="Verify all S3 buckets have default encryption enabled",
+            description="Verify all S3 buckets have default encryption enabled (scans all regions)",
             control_id="A.10.1.1",
             connector=connector,
+            scope="global",
         )
 
     def execute(self) -> TestResult:
