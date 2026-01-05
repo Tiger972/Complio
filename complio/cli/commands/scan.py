@@ -323,14 +323,12 @@ def _display_results_summary(console: Console, results) -> None:
 
 def _display_findings(console: Console, results) -> None:
     """Display findings by severity."""
-    from complio.tests_library.base import Severity
-
-    # Count findings by severity
+    # Count findings by severity (using strings since use_enum_values=True)
     severity_counts = {
-        Severity.CRITICAL: 0,
-        Severity.HIGH: 0,
-        Severity.MEDIUM: 0,
-        Severity.LOW: 0,
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
     }
 
     for test_result in results.test_results:
@@ -342,7 +340,7 @@ def _display_findings(console: Console, results) -> None:
     critical_and_high = []
     for test_result in results.test_results:
         for finding in test_result.findings:
-            if finding.severity in [Severity.CRITICAL, Severity.HIGH]:
+            if finding.severity in ["critical", "high"]:
                 critical_and_high.append((test_result.test_name, finding))
 
     if critical_and_high:
@@ -350,8 +348,8 @@ def _display_findings(console: Console, results) -> None:
         console.print()
 
         for test_name, finding in critical_and_high:
-            severity_color = "red" if finding.severity == Severity.CRITICAL else "orange1"
-            console.print(f"[{severity_color}]● {finding.severity.value}:[/{severity_color}] {finding.title}")
+            severity_color = "red" if finding.severity == "critical" else "orange1"
+            console.print(f"[{severity_color}]● {finding.severity}:[/{severity_color}] {finding.title}")
             console.print(f"  Test: {test_name}")
             console.print(f"  Resource: {finding.resource_id}")
             console.print()
