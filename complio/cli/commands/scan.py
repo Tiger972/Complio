@@ -227,9 +227,16 @@ def scan(
             )
 
             # Define progress callback to update Rich progress bar
-            def progress_callback(test_name: str, current: int, total: int) -> None:
-                """Update progress bar after each test completes."""
-                progress.update(progress_task, completed=current)
+            def progress_callback(test_name: str, current: int, total: int, scope: str = "regional") -> None:
+                """Update progress bar after each test completes with scope information."""
+                # Create scope label
+                if scope == "global":
+                    scope_label = "[dim cyan](Global - All Regions)[/dim cyan]"
+                else:
+                    scope_label = f"[dim cyan](Regional - {scan_region} only)[/dim cyan]"
+
+                description = f"[cyan]Test {current}/{total}:[/cyan] {test_name} {scope_label}"
+                progress.update(progress_task, completed=current, description=description)
 
             # Initialize test runner with progress callback
             runner = TestRunner(
