@@ -85,9 +85,10 @@ class EC2SecurityGroupTest(ComplianceTest):
         super().__init__(
             test_id="ec2_security_groups",
             test_name="EC2 Security Group Network Controls",
-            description="Ensures no security groups allow unrestricted access from 0.0.0.0/0 to critical ports (22, 3306, 5432, 6379, etc.)",
+            description="Ensures no security groups allow unrestricted access from 0.0.0.0/0 to critical ports (scans specified region only)",
             control_id="A.13.1.1",
             connector=connector,
+            scope="regional",
         )
         self.logger = get_logger(__name__)
 
