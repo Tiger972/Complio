@@ -284,8 +284,10 @@ class TestRunner:
         for index, test_id in enumerate(test_ids, start=1):
             if self.progress_callback:
                 test_class = self.registry.get_test(test_id)
-                test_name = test_class(self.connector).test_name
-                self.progress_callback(test_name, index, total)
+                test_instance = test_class(self.connector)
+                test_name = test_instance.test_name
+                scope = getattr(test_instance, 'scope', 'regional')
+                self.progress_callback(test_name, index, total, scope)
 
             result = self.run_single_test(test_id)
             results.append(result)
