@@ -145,10 +145,34 @@ def scan(
 
     # ========================================================================
 
-    # Use specified region or default from settings
-    from complio.config.settings import get_settings
-    settings = get_settings()
-    scan_region = region or settings.default_region
+    # Determine region to scan
+    scan_region = region
+    if not scan_region:
+        # Try to get region from AWS config/profile
+        try:
+            import boto3
+            session = boto3.Session(profile_name=profile)
+            scan_region = session.region_name
+            if scan_region:
+                output_helper.info(f"Using region from AWS config: {scan_region}")
+            else:
+                # Fall back to us-east-1 if no region in config
+                from complio.config.settings import get_settings
+                settings = get_settings()
+                scan_region = settings.default_region
+                output_helper.info(f"No region in AWS config, using default: {scan_region}")
+        except Exception:
+            # If boto3 fails, use default
+            from complio.config.settings import get_settings
+            settings = get_settings()
+            scan_region = settings.default_region
+            output_helper.info(f"Using default region: {scan_region}")
+
+    # Validate region
+    if not _validate_aws_region(scan_region):
+        output_helper.error(f"Invalid AWS region: {scan_region}")
+        output_helper.info("Valid regions include: us-east-1, us-west-2, eu-west-1, eu-west-3, eu-north-1, etc.")
+        raise click.Abort()
 
     try:
         # Initialize AWS connector with standard credentials (no password needed)
@@ -271,6 +295,44 @@ def scan(
         logger.error("scan_command_failed", error=str(e))
         output_helper.error(f"Scan failed: {str(e)}")
         raise click.Abort()
+
+
+def _validate_aws_region(region: str) -> bool:
+    """Validate that the provided region is a valid AWS region.
+
+    Args:
+        region: AWS region name to validate
+
+    Returns:
+        True if valid region, False otherwise
+    """
+    # List of valid AWS regions (as of 2024)
+    # This is more reliable than trying to call AWS APIs which may fail due to credentials
+    VALID_REGIONS = {
+        # US regions
+        "us-east-1", "us-east-2", "us-west-1", "us-west-2",
+        # EU regions
+        "eu-west-1", "eu-west-2", "eu-west-3", "eu-central-1", "eu-central-2",
+        "eu-north-1", "eu-south-1", "eu-south-2",
+        # Asia Pacific regions
+        "ap-south-1", "ap-south-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
+        "ap-southeast-1", "ap-southeast-2", "ap-southeast-3", "ap-southeast-4",
+        "ap-east-1",
+        # Canada
+        "ca-central-1",
+        # South America
+        "sa-east-1",
+        # Middle East
+        "me-south-1", "me-central-1",
+        # Africa
+        "af-south-1",
+        # China (requires special account)
+        "cn-north-1", "cn-northwest-1",
+        # GovCloud
+        "us-gov-east-1", "us-gov-west-1",
+    }
+
+    return region in VALID_REGIONS
 
 
 def _list_available_tests(console: Console) -> None:
