@@ -88,8 +88,7 @@ class ReportGenerator:
                     "title": finding.title,
                     "description": finding.description,
                     "remediation": finding.remediation,
-                    "iso27001_control": finding.iso27001_control,
-                    "metadata": finding.metadata,
+                    # Note: iso27001_control is in test_result.metadata, not in individual findings
                 })
 
             # Add evidence
