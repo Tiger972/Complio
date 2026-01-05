@@ -264,6 +264,9 @@ def scan(
             output_helper.success(f"Compliance score: {results.overall_score}% - PASSED!")
             raise click.exceptions.Exit(0)
 
+    except click.exceptions.Exit:
+        # Let Exit exceptions pass through to Click
+        raise
     except Exception as e:
         logger.error("scan_command_failed", error=str(e))
         output_helper.error(f"Scan failed: {str(e)}")
