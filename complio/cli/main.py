@@ -9,7 +9,7 @@ Usage:
     complio configure
     complio list-profiles
     complio remove-profile <name>
-    complio scan --region <region> --framework <framework>
+    complio scan --region <region>
 """
 
 import sys
@@ -40,8 +40,14 @@ def cli(ctx: click.Context) -> None:
     Automated ISO 27001 infrastructure compliance testing for AWS environments.
 
     \b
+    AWS Credentials:
+      Complio uses standard AWS CLI credentials from ~/.aws/credentials
+      Configure with: aws configure
+      Or optionally use: complio configure (with encryption)
+
+    \b
     Common Commands:
-      configure        Set up AWS credentials securely
+      configure        (Optional) Set up AWS credentials with encryption
       license          Show license information and pricing
       activate         Activate a license key
       scan             Run compliance tests
@@ -51,8 +57,9 @@ def cli(ctx: click.Context) -> None:
 
     \b
     Examples:
-      # Configure AWS credentials
-      complio configure
+      # Configure AWS credentials (recommended)
+      aws configure
+      complio scan
 
       # Check license status
       complio license
@@ -60,11 +67,11 @@ def cli(ctx: click.Context) -> None:
       # Activate license
       complio activate --license-key YOUR-KEY
 
-      # Run compliance scan
-      complio scan
+      # Run compliance scan with specific region
+      complio scan --region eu-west-3
 
-      # List all profiles
-      complio list-profiles
+      # Run compliance scan with AWS CLI profile
+      complio scan --profile production
 
     For more information, visit: https://compl.io
     """
@@ -118,10 +125,14 @@ def configure(
     password: Optional[str],
 ) -> None:
     """
-    Configure AWS credentials with secure encryption.
+    Configure AWS credentials with secure encryption (OPTIONAL).
 
-    This command encrypts your AWS credentials and stores them securely
-    in ~/.complio/credentials.enc with AES-256 encryption.
+    NOTE: Complio can use standard AWS CLI credentials from ~/.aws/credentials.
+    If you already have AWS CLI configured (aws configure), you can skip this
+    command and use --profile to select your AWS CLI profile.
+
+    This command provides an ALTERNATIVE way to store credentials with additional
+    encryption. It stores them in ~/.complio/credentials.enc with AES-256 encryption.
 
     \b
     Security Features:
@@ -132,8 +143,13 @@ def configure(
 
     \b
     Examples:
-      # Interactive mode (recommended)
+      # Use AWS CLI credentials (recommended)
+      aws configure
+      complio scan
+
+      # OR use encrypted Complio credentials
       complio configure
+      complio scan --password YOUR_PASSWORD
 
       # Specify profile name
       complio configure --profile production
