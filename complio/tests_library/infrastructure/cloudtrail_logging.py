@@ -76,9 +76,10 @@ class CloudTrailLoggingTest(ComplianceTest):
         super().__init__(
             test_id="cloudtrail_logging",
             test_name="CloudTrail Audit Logging",
-            description="Ensures CloudTrail is enabled across all regions with log file validation to maintain audit trails",
+            description="Ensures CloudTrail is enabled with log file validation to maintain audit trails (checks trails in specified region)",
             control_id="A.12.4.1",
             connector=connector,
+            scope="regional",
         )
         self.logger = get_logger(__name__)
 

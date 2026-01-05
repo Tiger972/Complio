@@ -290,6 +290,7 @@ class ComplianceTest(ABC):
         test_name: Human-readable test name
         description: Test description
         control_id: ISO 27001 control ID (e.g., 'A.9.1.2')
+        scope: Test scope ('global' or 'regional')
         connector: AWS connector
         region: AWS region
 
@@ -314,6 +315,7 @@ class ComplianceTest(ABC):
         control_id: str,
         connector: AWSConnector,
         region: Optional[str] = None,
+        scope: str = "regional",
     ) -> None:
         """Initialize compliance test.
 
@@ -324,11 +326,13 @@ class ComplianceTest(ABC):
             control_id: ISO 27001 control ID
             connector: AWS connector
             region: AWS region (uses connector region if not specified)
+            scope: Test scope - 'global' (account-wide) or 'regional' (region-specific)
         """
         self.test_id = test_id
         self.test_name = test_name
         self.description = description
         self.control_id = control_id
+        self.scope = scope
         self.connector = connector
         self.region = region or connector.region
 
@@ -374,6 +378,10 @@ class ComplianceTest(ABC):
         try:
             result = self.execute()
             result.complete()
+
+            # Add scope to metadata
+            result.metadata["scope"] = self.scope
+            result.metadata["iso27001_control"] = self.control_id
 
             self.logger.info(
                 "test_completed",
