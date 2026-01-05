@@ -47,11 +47,27 @@ class ReportGenerator:
             >>> with open("report.json", "w") as f:
             ...     f.write(json_report)
         """
+        # Categorize tests by scope
+        global_tests = []
+        regional_tests = []
+        for test_result in results.test_results:
+            scope = test_result.metadata.get("scope", "regional")
+            if scope == "global":
+                global_tests.append(test_result.test_name)
+            else:
+                regional_tests.append(test_result.test_name)
+
         report_data = {
             "scan_metadata": {
                 "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
                 "region": results.region,
                 "execution_time_seconds": round(results.execution_time, 2),
+                "scope_note": "S3 and IAM are global services. Results apply to entire account. EC2 and CloudTrail are regional.",
+            },
+            "scan_scope": {
+                "global_services": global_tests,
+                "regional_services": regional_tests,
+                "scanned_region": results.region,
             },
             "summary": {
                 "total_tests": results.total_tests,
@@ -66,9 +82,14 @@ class ReportGenerator:
 
         # Add each test result
         for test_result in results.test_results:
+            scope = test_result.metadata.get("scope", "regional")
+            scope_description = "Scans all regions across the account" if scope == "global" else f"Only scans {results.region}"
+
             test_data = {
                 "test_id": test_result.test_id,
                 "test_name": test_result.test_name,
+                "scope": scope,
+                "scope_description": scope_description,
                 "status": test_result.status,  # Already a string due to use_enum_values=True
                 "passed": test_result.passed,
                 "score": test_result.score,
@@ -146,6 +167,42 @@ class ReportGenerator:
         lines.append(f"- **Failed:** ❌ {results.failed_tests}")
         lines.append(f"- **Errors:** ⚠️ {results.error_tests}")
         lines.append("")
+
+        # Scan Scope Section
+        lines.append("## Scan Scope")
+        lines.append("")
+
+        # Categorize tests by scope
+        global_tests = []
+        regional_tests = []
+        for test_result in results.test_results:
+            scope = test_result.metadata.get("scope", "regional")
+            if scope == "global":
+                global_tests.append(test_result.test_name)
+            else:
+                regional_tests.append(test_result.test_name)
+
+        if global_tests:
+            lines.append("**Global Services (Account-wide):**")
+            lines.append("")
+            lines.append("These services are evaluated once and apply to your entire AWS account:")
+            lines.append("")
+            for test_name in global_tests:
+                lines.append(f"- ✅ {test_name}")
+            lines.append("")
+
+        if regional_tests:
+            lines.append(f"**Regional Services ({results.region} only):**")
+            lines.append("")
+            lines.append("These services are specific to the scanned region:")
+            lines.append("")
+            for test_name in regional_tests:
+                lines.append(f"- ✅ {test_name}")
+            lines.append("")
+
+        if regional_tests:
+            lines.append("💡 **Tip:** Run scans in each region where you have infrastructure to check regional services.")
+            lines.append("")
 
         # Test Results
         lines.append("## Test Results")
