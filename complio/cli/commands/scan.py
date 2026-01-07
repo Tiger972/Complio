@@ -650,10 +650,12 @@ def _list_available_tests(console: Console) -> None:
         "direct_connect_security": "A.8.22",
         "cloudwatch_alarms": "A.8.16",
         "config_enabled": "A.8.16",
-        # Phase 3 Week 3: 3 Hard Tests (partial)
+        # Phase 3 Week 3: 5 Hard Tests (complete!)
         "waf_configuration": "A.8.20",
         "api_gateway_security": "A.8.22",
         "guardduty_enabled": "A.8.16",
+        "security_hub_enabled": "A.8.16",
+        "eventbridge_rules": "A.8.16",
     }
 
     for test_id in registry.get_test_ids():
