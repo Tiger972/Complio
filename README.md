@@ -29,8 +29,8 @@ Complio automates compliance testing for cloud infrastructure, helping you:
 - ✅ **Catch issues early** - Real-time scanning with detailed remediation steps
 - ✅ **Scale compliance** - Test hundreds of resources in parallel across multiple regions
 
-**Current Coverage**: 4 ISO 27001 Annex A compliance tests
-**Coming Soon**: 10+ additional tests, SOC 2 framework, PDF reports, CI/CD integration
+**Current Coverage**: 40 ISO 27001 Annex A compliance tests
+**Coming Soon**: SOC 2 framework, PDF reports, CI/CD integration
 
 ---
 
@@ -42,16 +42,6 @@ Complio automates compliance testing for cloud infrastructure, helping you:
 pip install complio
 ```
 
-### From source
-
-```bash
-git clone https://github.com/complio/complio.git
-cd complio
-poetry install
-```
-
----
-
 ## ⚡ Quick Start
 
 ### 1. Configure AWS Credentials
@@ -60,14 +50,14 @@ poetry install
 # Interactive credential setup (encrypted with AES-256)
 complio configure
 
-# Or use existing AWS profile
-complio configure --profile production
+# Or use AWS CLI
+§§§§§
 ```
 
 ### 2. Activate License
 
 ```bash
-# Get Early Access license at https://compl.io/early-access
+# Buy Early Access license at https://complio.tech/
 complio activate --license-key YOUR-LICENSE-KEY
 
 # Check license status
@@ -82,9 +72,6 @@ complio scan
 
 # Scan specific test
 complio scan --test s3_encryption
-
-# Run in parallel (4x faster)
-complio scan --parallel
 
 # Save report
 complio scan --output report.json --format json
@@ -148,7 +135,7 @@ Test Results
 
 ---
 
-## 💰 Pricing
+## 💰 Pricing - Change section !!!!
 
 ### Early Access - Limited to 50 Founders
 
@@ -178,8 +165,8 @@ Test Results
 
 ### Get Early Access
 
-📧 **Email**: founders@compl.io
-🌐 **Website**: https://compl.io/early-access
+📧 **Email**: andy.piquionne@complio.tech
+🌐 **Website**: https://complio.tech
 
 Limited to **first 50 customers** only. Price increases to €299/month after launch.
 
@@ -232,27 +219,7 @@ poetry run pytest -v
 # Expected: 131 passed (includes security audit)
 ```
 
-### DEV MODE (for contributors)
-
-Three bypass mechanisms for testing without a backend:
-
-```bash
-# 1. Environment variable (recommended)
-export COMPLIO_DEV_MODE=true
-complio scan  # Works without license
-
-# 2. Test license keys
-complio activate --license-key TEST-TEST-TEST-TEST
-
-# 3. Offline mode with localhost API
-export COMPLIO_LICENSE_API_URL=http://localhost:8000
-```
-
-See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
-
----
-
-## 📊 Development Status
+## 📊 Development Status Need to change !!!!!
 
 **Current Phase**: Week 4/10 - MVP Complete
 **Status**: ✅ Core compliance testing framework operational
@@ -282,22 +249,6 @@ See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
 
 ---
 
-## 🤝 Contributing
-
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-### Development Setup
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes with tests
-4. Run linters and tests (`poetry run black . && poetry run pytest`)
-5. Commit your changes (`git commit -m 'Add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
-
----
-
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
@@ -306,9 +257,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Support
 
-- **Email**: support@compl.io
-- **Issues**: https://github.com/complio/complio/issues
-- **Discussions**: https://github.com/complio/complio/discussions
+- **Email**: andy.piquionne@complio.tech
 
 ---
 
