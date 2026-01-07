@@ -31,19 +31,76 @@ from complio.core.runner import TestRunner
 from complio.licensing.exceptions import FeatureNotAvailableError
 from complio.licensing.validator import LicenseValidator
 from complio.reporters.generator import ReportGenerator
+from complio.utils.errors import handle_aws_error, validate_profile_exists, validate_region_format
 from complio.utils.logger import get_logger
+
+
+# ============================================================================
+# ARGUMENT VALIDATION CALLBACKS
+# ============================================================================
+
+
+def validate_region_param(ctx, param, value):
+    """Validate region parameter format and emptiness."""
+    if value is None:
+        return None
+
+    # Check for empty string
+    if isinstance(value, str) and value.strip() == "":
+        raise click.BadParameter(
+            "Region cannot be empty. "
+            "Valid regions: us-east-1, eu-west-1, eu-west-3, etc."
+        )
+
+    # Validate format
+    if not validate_region_format(value):
+        raise click.BadParameter(
+            f"'{value}' is not a valid AWS region format. "
+            "Expected format: us-east-1, eu-west-3, ap-southeast-2, etc."
+        )
+
+    return value
+
+
+def validate_profile_param(ctx, param, value):
+    """Validate profile parameter exists and is not empty."""
+    if value is None or value == "default":
+        return value
+
+    # Check for empty string
+    if isinstance(value, str) and value.strip() == "":
+        raise click.BadParameter("Profile name cannot be empty")
+
+    # Verify profile exists (warning only, let boto3 handle actual failure)
+    if not validate_profile_exists(value):
+        import configparser
+        import os
+        try:
+            config = configparser.ConfigParser()
+            config.read(os.path.expanduser('~/.aws/credentials'))
+            available = ", ".join(config.sections()) if config.sections() else "none"
+            raise click.BadParameter(
+                f"Profile '{value}' not found in ~/.aws/credentials. "
+                f"Available profiles: {available}"
+            )
+        except:
+            pass  # Let boto3 handle validation
+
+    return value
 
 
 @click.command()
 @click.option(
     "--profile",
     default="default",
+    callback=validate_profile_param,
     help="AWS credentials profile to use",
     show_default=True,
 )
 @click.option(
     "--region",
     default=None,
+    callback=validate_region_param,
     help="AWS region to scan (uses profile's region if not specified)",
 )
 @click.option(
@@ -251,6 +308,12 @@ def scan(
             # Ensure progress is at 100%
             progress.update(progress_task, completed=len(test_ids))
 
+        # Generate and display scan ID for reference
+        from complio.reporters.generator import generate_scan_id
+        scan_id = generate_scan_id()
+        console.print(f"\n📋 Scan ID: [cyan]{scan_id}[/cyan]")
+        console.print("   [dim]Reference this ID when contacting support[/dim]\n")
+
         # Display results summary
         _display_results_summary(console, results)
 
@@ -298,10 +361,22 @@ def scan(
     except click.exceptions.Exit:
         # Let Exit exceptions pass through to Click
         raise
+    except (click.exceptions.Abort, FeatureNotAvailableError):
+        # Let these exceptions pass through
+        raise
     except Exception as e:
-        logger.error("scan_command_failed", error=str(e))
-        output_helper.error(f"Scan failed: {str(e)}")
-        raise click.Abort()
+        # Try to provide user-friendly error messages for AWS errors
+        from botocore.exceptions import BotoCoreError, ClientError
+        if isinstance(e, (BotoCoreError, ClientError)):
+            logger.error("scan_command_failed_aws_error", error=str(e))
+            handle_aws_error(e)  # This will exit with user-friendly message
+        else:
+            # Other errors - show technical message with help
+            logger.error("scan_command_failed", error=str(e))
+            output_helper.error(f"Scan failed: {str(e)}")
+            click.echo("\nFor help: https://docs.complio.tech/troubleshooting", err=True)
+            click.echo("Support: support@complio.tech", err=True)
+            raise click.Abort()
 
 
 def _validate_aws_region(region: str) -> bool:
