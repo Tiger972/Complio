@@ -624,6 +624,15 @@ def _list_available_tests(console: Console) -> None:
         "cloudtrail_encryption": "A.8.15",
         "vpc_flow_logs": "A.8.16",
         "nacl_security": "A.8.20",
+        # Phase 2: 8 New Tests
+        "redshift_encryption": "A.8.24",
+        "efs_encryption": "A.8.24",
+        "dynamodb_encryption": "A.8.24",
+        "elasticache_encryption": "A.8.24",
+        "kms_key_rotation": "A.8.24",
+        "access_key_rotation": "A.8.5",
+        "mfa_enforcement": "A.8.5",
+        "root_account_protection": "A.8.2",
     }
 
     for test_id in registry.get_test_ids():
