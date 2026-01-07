@@ -27,6 +27,20 @@ from complio.tests_library.infrastructure.cloudtrail_encryption import CloudTrai
 from complio.tests_library.infrastructure.vpc_flow_logs import VPCFlowLogsTest
 from complio.tests_library.infrastructure.nacl_security import NACLSecurityTest
 
+# Phase 2: Storage Tests
+from complio.tests_library.storage.redshift_encryption import RedshiftEncryptionTest
+from complio.tests_library.storage.efs_encryption import EFSEncryptionTest
+from complio.tests_library.storage.dynamodb_encryption import DynamoDBEncryptionTest
+from complio.tests_library.storage.elasticache_encryption import ElastiCacheEncryptionTest
+
+# Phase 2: Security Tests
+from complio.tests_library.security.kms_key_rotation import KMSKeyRotationTest
+
+# Phase 2: Identity Tests
+from complio.tests_library.identity.access_key_rotation import AccessKeyRotationTest
+from complio.tests_library.identity.mfa_enforcement import MFAEnforcementTest
+from complio.tests_library.identity.root_account_protection import RootAccountProtectionTest
+
 
 class TestRegistry:
     """Registry of all available compliance tests.
@@ -66,6 +80,16 @@ class TestRegistry:
         self._tests["cloudtrail_encryption"] = CloudTrailEncryptionTest
         self._tests["vpc_flow_logs"] = VPCFlowLogsTest
         self._tests["nacl_security"] = NACLSecurityTest
+
+        # Phase 2: 8 New Tests (Storage, Security, Identity)
+        self._tests["redshift_encryption"] = RedshiftEncryptionTest
+        self._tests["efs_encryption"] = EFSEncryptionTest
+        self._tests["dynamodb_encryption"] = DynamoDBEncryptionTest
+        self._tests["elasticache_encryption"] = ElastiCacheEncryptionTest
+        self._tests["kms_key_rotation"] = KMSKeyRotationTest
+        self._tests["access_key_rotation"] = AccessKeyRotationTest
+        self._tests["mfa_enforcement"] = MFAEnforcementTest
+        self._tests["root_account_protection"] = RootAccountProtectionTest
 
     def get_test(self, test_id: str) -> Type[ComplianceTest]:
         """Get a test class by ID.
