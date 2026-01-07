@@ -49,6 +49,14 @@ from complio.tests_library.logging.sns_encryption import SNSEncryptionTest
 from complio.tests_library.logging.cloudwatch_logs_encryption import CloudWatchLogsEncryptionTest
 from complio.tests_library.network.vpn_security import VPNSecurityTest
 
+# Phase 3 Week 2: Medium Tests (6 tests - partial)
+from complio.tests_library.network.nacl_configuration import NACLConfigurationTest
+from complio.tests_library.network.alb_nlb_security import ALBNLBSecurityTest
+from complio.tests_library.network.cloudfront_https import CloudFrontHTTPSTest
+from complio.tests_library.network.transit_gateway_security import TransitGatewaySecurityTest
+from complio.tests_library.network.vpc_endpoints_security import VPCEndpointsSecurityTest
+from complio.tests_library.network.network_firewall import NetworkFirewallTest
+
 
 class TestRegistry:
     """Registry of all available compliance tests.
@@ -106,6 +114,14 @@ class TestRegistry:
         self._tests["sns_encryption"] = SNSEncryptionTest
         self._tests["cloudwatch_logs_encryption"] = CloudWatchLogsEncryptionTest
         self._tests["vpn_security"] = VPNSecurityTest
+
+        # Phase 3 Week 2: 6 Medium Tests (Network - partial)
+        self._tests["nacl_configuration"] = NACLConfigurationTest
+        self._tests["alb_nlb_security"] = ALBNLBSecurityTest
+        self._tests["cloudfront_https"] = CloudFrontHTTPSTest
+        self._tests["transit_gateway_security"] = TransitGatewaySecurityTest
+        self._tests["vpc_endpoints_security"] = VPCEndpointsSecurityTest
+        self._tests["network_firewall"] = NetworkFirewallTest
 
     def get_test(self, test_id: str) -> Type[ComplianceTest]:
         """Get a test class by ID.
