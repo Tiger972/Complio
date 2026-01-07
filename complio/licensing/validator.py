@@ -45,6 +45,15 @@ LICENSE_API_URL = os.getenv(
     "https://complio-backend.vercel.app/api/validate-license"
 )
 
+# Validate HTTPS enforcement (except localhost for development)
+if LICENSE_API_URL and not ("localhost" in LICENSE_API_URL or "127.0.0.1" in LICENSE_API_URL):
+    if not LICENSE_API_URL.startswith("https://"):
+        raise ValueError(
+            f"SECURITY ERROR: License API URL must use HTTPS for security. "
+            f"Received: {LICENSE_API_URL}. "
+            f"HTTPS is required to protect your license key during transmission."
+        )
+
 # ============================================================================
 # TIER FEATURES MAPPING
 # ============================================================================
@@ -358,7 +367,8 @@ class LicenseValidator:
                     "Content-Type": "application/json",
                     "User-Agent": f"Complio/{self.settings.VERSION}"
                 },
-                timeout=10
+                timeout=10,
+                verify=True  # Explicitly verify SSL certificates for security
             )
 
             if response.status_code == 200:
