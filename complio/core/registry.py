@@ -60,6 +60,11 @@ from complio.tests_library.network.direct_connect_security import DirectConnectS
 from complio.tests_library.logging.cloudwatch_alarms import CloudWatchAlarmsTest
 from complio.tests_library.logging.config_enabled import ConfigEnabledTest
 
+# Phase 3 Week 3: Hard Tests (3 tests - partial)
+from complio.tests_library.network.waf_configuration import WAFConfigurationTest
+from complio.tests_library.network.api_gateway_security import APIGatewaySecurityTest
+from complio.tests_library.logging.guardduty_enabled import GuardDutyEnabledTest
+
 
 class TestRegistry:
     """Registry of all available compliance tests.
@@ -128,6 +133,11 @@ class TestRegistry:
         self._tests["direct_connect_security"] = DirectConnectSecurityTest
         self._tests["cloudwatch_alarms"] = CloudWatchAlarmsTest
         self._tests["config_enabled"] = ConfigEnabledTest
+
+        # Phase 3 Week 3: 3 Hard Tests (Network + Logging - partial)
+        self._tests["waf_configuration"] = WAFConfigurationTest
+        self._tests["api_gateway_security"] = APIGatewaySecurityTest
+        self._tests["guardduty_enabled"] = GuardDutyEnabledTest
 
     def get_test(self, test_id: str) -> Type[ComplianceTest]:
         """Get a test class by ID.
