@@ -41,6 +41,14 @@ from complio.tests_library.identity.access_key_rotation import AccessKeyRotation
 from complio.tests_library.identity.mfa_enforcement import MFAEnforcementTest
 from complio.tests_library.identity.root_account_protection import RootAccountProtectionTest
 
+# Phase 3 Week 1: Easy Tests (6 tests)
+from complio.tests_library.storage.s3_versioning import S3VersioningTest
+from complio.tests_library.storage.backup_encryption import BackupEncryptionTest
+from complio.tests_library.logging.cloudwatch_retention import CloudWatchRetentionTest
+from complio.tests_library.logging.sns_encryption import SNSEncryptionTest
+from complio.tests_library.logging.cloudwatch_logs_encryption import CloudWatchLogsEncryptionTest
+from complio.tests_library.network.vpn_security import VPNSecurityTest
+
 
 class TestRegistry:
     """Registry of all available compliance tests.
@@ -90,6 +98,14 @@ class TestRegistry:
         self._tests["access_key_rotation"] = AccessKeyRotationTest
         self._tests["mfa_enforcement"] = MFAEnforcementTest
         self._tests["root_account_protection"] = RootAccountProtectionTest
+
+        # Phase 3 Week 1: 6 Easy Tests (Storage, Logging, Network)
+        self._tests["s3_versioning"] = S3VersioningTest
+        self._tests["backup_encryption"] = BackupEncryptionTest
+        self._tests["cloudwatch_retention"] = CloudWatchRetentionTest
+        self._tests["sns_encryption"] = SNSEncryptionTest
+        self._tests["cloudwatch_logs_encryption"] = CloudWatchLogsEncryptionTest
+        self._tests["vpn_security"] = VPNSecurityTest
 
     def get_test(self, test_id: str) -> Type[ComplianceTest]:
         """Get a test class by ID.

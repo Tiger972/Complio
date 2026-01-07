@@ -633,6 +633,13 @@ def _list_available_tests(console: Console) -> None:
         "access_key_rotation": "A.8.5",
         "mfa_enforcement": "A.8.5",
         "root_account_protection": "A.8.2",
+        # Phase 3 Week 1: 6 Easy Tests
+        "s3_versioning": "A.8.13",
+        "backup_encryption": "A.8.24",
+        "cloudwatch_retention": "A.8.15",
+        "sns_encryption": "A.8.24",
+        "cloudwatch_logs_encryption": "A.8.24",
+        "vpn_security": "A.8.22",
     }
 
     for test_id in registry.get_test_ids():
