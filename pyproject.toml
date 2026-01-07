@@ -6,9 +6,9 @@ authors = ["Complio Team <team@compl.io>"]
 maintainers = ["Complio Team <team@compl.io>"]
 readme = "README.md"
 license = "MIT"
-homepage = "https://compl.io"
+homepage = "https://complio.tech"
 repository = "https://github.com/complio/complio"
-documentation = "https://docs.compl.io"
+documentation = "https://docs.complio.tech"
 keywords = [
     "compliance",
     "iso27001",
