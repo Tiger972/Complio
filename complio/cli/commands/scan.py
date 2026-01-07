@@ -615,6 +615,15 @@ def _list_available_tests(console: Console) -> None:
         "ec2_security_groups": "A.13.1.1",
         "iam_password_policy": "A.9.4.3",
         "cloudtrail_logging": "A.12.4.1",
+        # Phase 1: 8 New Tests
+        "ebs_encryption": "A.8.24",
+        "rds_encryption": "A.8.24",
+        "secrets_manager_encryption": "A.8.24",
+        "s3_public_access_block": "A.8.11",
+        "cloudtrail_log_validation": "A.8.15",
+        "cloudtrail_encryption": "A.8.15",
+        "vpc_flow_logs": "A.8.16",
+        "nacl_security": "A.8.20",
     }
 
     for test_id in registry.get_test_ids():

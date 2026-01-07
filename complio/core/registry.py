@@ -18,6 +18,14 @@ from complio.tests_library.infrastructure.s3_encryption import S3EncryptionTest
 from complio.tests_library.infrastructure.ec2_security_groups import EC2SecurityGroupTest
 from complio.tests_library.infrastructure.iam_password_policy import IAMPasswordPolicyTest
 from complio.tests_library.infrastructure.cloudtrail_logging import CloudTrailLoggingTest
+from complio.tests_library.infrastructure.ebs_encryption import EBSEncryptionTest
+from complio.tests_library.infrastructure.rds_encryption import RDSEncryptionTest
+from complio.tests_library.infrastructure.secrets_manager_encryption import SecretsManagerEncryptionTest
+from complio.tests_library.infrastructure.s3_public_access import S3PublicAccessBlockTest
+from complio.tests_library.infrastructure.cloudtrail_log_validation import CloudTrailLogValidationTest
+from complio.tests_library.infrastructure.cloudtrail_encryption import CloudTrailEncryptionTest
+from complio.tests_library.infrastructure.vpc_flow_logs import VPCFlowLogsTest
+from complio.tests_library.infrastructure.nacl_security import NACLSecurityTest
 
 
 class TestRegistry:
@@ -48,6 +56,16 @@ class TestRegistry:
         self._tests["ec2_security_groups"] = EC2SecurityGroupTest
         self._tests["iam_password_policy"] = IAMPasswordPolicyTest
         self._tests["cloudtrail_logging"] = CloudTrailLoggingTest
+
+        # Phase 1: 8 New Tests
+        self._tests["ebs_encryption"] = EBSEncryptionTest
+        self._tests["rds_encryption"] = RDSEncryptionTest
+        self._tests["secrets_manager_encryption"] = SecretsManagerEncryptionTest
+        self._tests["s3_public_access_block"] = S3PublicAccessBlockTest
+        self._tests["cloudtrail_log_validation"] = CloudTrailLogValidationTest
+        self._tests["cloudtrail_encryption"] = CloudTrailEncryptionTest
+        self._tests["vpc_flow_logs"] = VPCFlowLogsTest
+        self._tests["nacl_security"] = NACLSecurityTest
 
     def get_test(self, test_id: str) -> Type[ComplianceTest]:
         """Get a test class by ID.
