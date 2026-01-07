@@ -1,9 +1,9 @@
-# Complio - Compliance-as-Code Platform
+# Complio - Plateforme de Conformité-as-Code
 
-[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Code Style](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![Type Checked](https://img.shields.io/badge/type%20checked-mypy-blue)](https://mypy-lang.org/)
+[![Version Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
+[![Licence](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Style de Code](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Type Vérifié](https://img.shields.io/badge/type%20checked-mypy-blue)](https://mypy-lang.org/)
 
 ```
  ██████╗ ██████╗ ███╗   ███╗██████╗ ██╗     ██╗ ██████╗
@@ -14,35 +14,35 @@
  ╚═════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝ ╚═════╝
 ```
 
-**Automated ISO 27001 compliance testing for AWS infrastructure**
+**Tests de conformité ISO 27001 automatisés pour infrastructure AWS**
 
-Built for DevSecOps teams who need continuous compliance monitoring without the manual overhead.
+Conçu pour les équipes DevSecOps qui ont besoin d'une surveillance continue de la conformité sans le travail manuel.
 
 ---
 
-## 🎯 What is Complio?
+## 🎯 Qu'est-ce que Complio ?
 
-Complio automates compliance testing for cloud infrastructure, helping you:
+Complio automatise les tests de conformité pour l'infrastructure cloud, vous aidant à :
 
-- ✅ **Pass audits faster** - Automated evidence collection with cryptographic signatures
-- ✅ **Reduce manual work** - Continuous compliance monitoring instead of quarterly sprints
-- ✅ **Catch issues early** - Real-time scanning with detailed remediation steps
-- ✅ **Scale compliance** - Test hundreds of resources in parallel across multiple regions
+- ✅ **Réussir les audits plus rapidement** - Collecte automatisée de preuves avec signatures cryptographiques
+- ✅ **Réduire le travail manuel** - Surveillance continue de la conformité au lieu de sprints trimestriels
+- ✅ **Détecter les problèmes tôt** - Scan en temps réel avec étapes de remédiation détaillées
+- ✅ **Mettre à l'échelle la conformité** - Tester des centaines de ressources en parallèle sur plusieurs régions
 
-**Current Coverage**: 40 ISO 27001:2022 Annex A compliance tests
-**Status**: Complete coverage across encryption, network, identity, and logging controls
+**Couverture Actuelle** : 40 tests de conformité ISO 27001:2022 Annexe A
+**Statut** : Couverture complète sur le chiffrement, le réseau, l'identité et la journalisation
 
 ---
 
 ## 🚀 Installation
 
-### Via pip (Recommended)
+### Via pip (Recommandé)
 
 ```bash
 pip install complio
 ```
 
-### From source
+### Depuis les sources
 
 ```bash
 git clone https://github.com/complio/complio.git
@@ -52,355 +52,355 @@ poetry install
 
 ---
 
-## ⚡ Quick Start
+## ⚡ Démarrage Rapide
 
-### 1. Configure AWS Credentials
+### 1. Configurer les Identifiants AWS
 
 ```bash
-# Interactive credential setup (encrypted with AES-256)
+# Configuration interactive des identifiants (chiffrés avec AES-256)
 complio configure
 
-# Or use existing AWS profile
+# Ou utiliser un profil AWS existant
 complio configure --profile production
 ```
 
-### 2. Activate License
+### 2. Activer la Licence
 
 ```bash
-# Get Early Access license at https://compl.io/early-access
-complio activate --license-key YOUR-LICENSE-KEY
+# Obtenir une licence Early Access sur https://compl.io/early-access
+complio activate --license-key VOTRE-CLE-LICENCE
 
-# Check license status
+# Vérifier le statut de la licence
 complio license
 ```
 
-### 3. Run Compliance Scan
+### 3. Lancer un Scan de Conformité
 
 ```bash
-# Scan all tests
+# Scanner tous les tests
 complio scan
 
-# Scan specific test
+# Scanner un test spécifique
 complio scan --test s3_encryption
 
-# Run in parallel (10x faster)
+# Exécuter en parallèle (10x plus rapide)
 complio scan --parallel
 
-# Scan specific region
+# Scanner une région spécifique
 complio scan --region eu-west-3
 
-# Save report
-complio scan --output report.json --format json
-complio scan --output report.md --format markdown
+# Sauvegarder le rapport
+complio scan --output rapport.json --format json
+complio scan --output rapport.md --format markdown
 ```
 
-**Example Output:**
+**Exemple de Sortie :**
 
 ```
 ╔════════════════════════════════════════════════════════╗
-║              Compliance Scan Complete                  ║
+║           Scan de Conformité Terminé                   ║
 ╚════════════════════════════════════════════════════════╝
 
-Summary
+Résumé
 ───────────────────────────────────────────────────────
-Overall Score:    92%  ✅ COMPLIANT
-Total Tests:      40
-Passed:           ✅ 37
-Failed:           ❌ 3
-Execution Time:   4.2s
+Score Global :    92%  ✅ CONFORME
+Total Tests :     40
+Réussis :         ✅ 37
+Échoués :         ❌ 3
+Temps d'Exécution : 4.2s
 
-Test Results by Category
+Résultats par Catégorie
 ───────────────────────────────────────────────────────
-🔐 Encryption & Data Security     (12/12) 100%  ✅
-🌐 Network Security                (9/11)  82%   ⚠️
-👤 Identity & Access Management    (7/7)   100%  ✅
-📊 Logging & Monitoring            (9/10)  90%   ✅
+🔐 Chiffrement & Sécurité des Données  (12/12) 100%  ✅
+🌐 Sécurité Réseau                     (9/11)  82%   ⚠️
+👤 Gestion Identité & Accès            (7/7)   100%  ✅
+📊 Journalisation & Surveillance       (9/10)  90%   ✅
 ```
 
 ---
 
-## 📦 Features
+## 📦 Fonctionnalités
 
-### Core Capabilities
+### Capacités Principales
 
-- 🔒 **Secure Credential Management** - AES-256 encrypted storage with PBKDF2 key derivation
-- 🔍 **Compliance Testing** - 40 ISO 27001:2022 Annex A automated tests
-- 📊 **Evidence Reports** - JSON and Markdown reports with SHA-256 signed evidence
-- ⚡ **Parallel Execution** - Run multiple tests concurrently (10x faster)
-- 🎨 **Rich CLI** - Beautiful terminal output with progress bars
-- 🌍 **Multi-Region** - Scan across multiple AWS regions
-- 👥 **Multi-Profile** - Manage multiple AWS accounts
-- 🛡️ **Enterprise Security** - HMAC-signed licenses, path traversal prevention, rate limiting
+- 🔒 **Gestion Sécurisée des Identifiants** - Stockage chiffré AES-256 avec dérivation de clé PBKDF2
+- 🔍 **Tests de Conformité** - 40 tests automatisés ISO 27001:2022 Annexe A
+- 📊 **Rapports de Preuves** - Rapports JSON et Markdown avec preuves signées SHA-256
+- ⚡ **Exécution Parallèle** - Exécuter plusieurs tests simultanément (10x plus rapide)
+- 🎨 **CLI Enrichie** - Belle sortie terminal avec barres de progression
+- 🌍 **Multi-Région** - Scanner sur plusieurs régions AWS
+- 👥 **Multi-Profil** - Gérer plusieurs comptes AWS
+- 🛡️ **Sécurité Entreprise** - Licences signées HMAC, prévention traversée de chemin, limitation de débit
 
-### Complete Test Coverage (40 Tests)
+### Couverture Complète des Tests (40 Tests)
 
-#### 🔐 Encryption & Data Security (12 tests)
+#### 🔐 Chiffrement & Sécurité des Données (12 tests)
 
-| # | Test | ISO 27001 Control | Description |
+| # | Test | Contrôle ISO 27001 | Description |
 |---|------|-------------------|-------------|
-| 1 | **S3 Bucket Encryption** | A.8.2 | Validates S3 bucket encryption (AES-256, KMS) |
-| 2 | **S3 Versioning** | A.8.13 | Checks S3 bucket versioning for data recovery |
-| 3 | **EBS Volume Encryption** | A.8.2 | Verifies EBS volume encryption at rest |
-| 4 | **RDS Instance Encryption** | A.8.2 | Validates RDS database encryption |
-| 5 | **DynamoDB Encryption** | A.8.2 | Checks DynamoDB table encryption (KMS) |
-| 6 | **ElastiCache Encryption** | A.8.24 | Verifies Redis/Memcached at-rest & in-transit encryption |
-| 7 | **Redshift Encryption** | A.8.24 | Validates Redshift cluster encryption |
-| 8 | **EFS Encryption** | A.8.11 | Checks EFS file system encryption |
-| 9 | **Backup Encryption** | A.8.24 | Verifies AWS Backup vault encryption |
-| 10 | **Secrets Manager Encryption** | A.8.2 | Validates Secrets Manager KMS encryption |
-| 11 | **SNS Topic Encryption** | A.8.24 | Checks SNS topic encryption with KMS |
-| 12 | **CloudWatch Logs Encryption** | A.8.24 | Verifies CloudWatch log group encryption |
+| 1 | **Chiffrement Bucket S3** | A.8.2 | Valide le chiffrement des buckets S3 (AES-256, KMS) |
+| 2 | **Versioning S3** | A.8.13 | Vérifie le versioning des buckets S3 pour la récupération de données |
+| 3 | **Chiffrement Volume EBS** | A.8.2 | Vérifie le chiffrement au repos des volumes EBS |
+| 4 | **Chiffrement Instance RDS** | A.8.2 | Valide le chiffrement des bases de données RDS |
+| 5 | **Chiffrement DynamoDB** | A.8.2 | Vérifie le chiffrement des tables DynamoDB (KMS) |
+| 6 | **Chiffrement ElastiCache** | A.8.24 | Vérifie le chiffrement Redis/Memcached au repos et en transit |
+| 7 | **Chiffrement Redshift** | A.8.24 | Valide le chiffrement des clusters Redshift |
+| 8 | **Chiffrement EFS** | A.8.11 | Vérifie le chiffrement des systèmes de fichiers EFS |
+| 9 | **Chiffrement Backup** | A.8.24 | Vérifie le chiffrement des coffres AWS Backup |
+| 10 | **Chiffrement Secrets Manager** | A.8.2 | Valide le chiffrement KMS de Secrets Manager |
+| 11 | **Chiffrement Topic SNS** | A.8.24 | Vérifie le chiffrement des topics SNS avec KMS |
+| 12 | **Chiffrement Logs CloudWatch** | A.8.24 | Vérifie le chiffrement des groupes de logs CloudWatch |
 
-#### 🌐 Network Security (11 tests)
+#### 🌐 Sécurité Réseau (11 tests)
 
-| # | Test | ISO 27001 Control | Description |
+| # | Test | Contrôle ISO 27001 | Description |
 |---|------|-------------------|-------------|
-| 13 | **EC2 Security Groups** | A.8.20 | Detects overly permissive rules (SSH, RDP, databases) |
-| 14 | **Network ACLs** | A.8.20 | Validates NACL rule configuration and best practices |
-| 15 | **NACL Security** | A.8.5 | Additional NACL security validation |
-| 16 | **VPC Flow Logs** | A.8.15 | Verifies VPC flow logs enabled for network monitoring |
-| 17 | **S3 Public Access Block** | A.8.22 | Checks S3 bucket public access block settings |
-| 18 | **ALB/NLB Security** | A.8.22 | Validates load balancer HTTPS/TLS configuration |
-| 19 | **WAF Configuration** | A.8.20 | Checks WAF WebACL rules and logging |
-| 20 | **CloudFront HTTPS** | A.8.24 | Enforces HTTPS for CloudFront distributions |
-| 21 | **API Gateway Security** | A.8.22 | Validates API Gateway authentication, throttling, WAF |
-| 22 | **VPN Security** | A.8.22 | Checks VPN tunnel encryption and configuration |
-| 23 | **Transit Gateway Security** | A.8.22 | Validates Transit Gateway security settings |
-| 24 | **VPC Endpoints Security** | A.8.22 | Checks VPC endpoint policies and Private DNS |
-| 25 | **Network Firewall** | A.8.20 | Verifies AWS Network Firewall deployment |
-| 26 | **Direct Connect Security** | A.8.22 | Checks Direct Connect MACsec encryption |
+| 13 | **Groupes de Sécurité EC2** | A.8.20 | Détecte les règles trop permissives (SSH, RDP, bases de données) |
+| 14 | **ACLs Réseau** | A.8.20 | Valide la configuration des règles NACL et bonnes pratiques |
+| 15 | **Sécurité NACL** | A.8.5 | Validation supplémentaire de sécurité NACL |
+| 16 | **Logs de Flux VPC** | A.8.15 | Vérifie que les logs de flux VPC sont activés pour la surveillance réseau |
+| 17 | **Blocage Accès Public S3** | A.8.22 | Vérifie les paramètres de blocage d'accès public des buckets S3 |
+| 18 | **Sécurité ALB/NLB** | A.8.22 | Valide la configuration HTTPS/TLS des load balancers |
+| 19 | **Configuration WAF** | A.8.20 | Vérifie les règles WAF WebACL et la journalisation |
+| 20 | **HTTPS CloudFront** | A.8.24 | Force HTTPS pour les distributions CloudFront |
+| 21 | **Sécurité API Gateway** | A.8.22 | Valide l'authentification, la limitation et WAF d'API Gateway |
+| 22 | **Sécurité VPN** | A.8.22 | Vérifie le chiffrement et la configuration des tunnels VPN |
+| 23 | **Sécurité Transit Gateway** | A.8.22 | Valide les paramètres de sécurité Transit Gateway |
+| 24 | **Sécurité Endpoints VPC** | A.8.22 | Vérifie les politiques des endpoints VPC et DNS Privé |
+| 25 | **Network Firewall** | A.8.20 | Vérifie le déploiement d'AWS Network Firewall |
+| 26 | **Sécurité Direct Connect** | A.8.22 | Vérifie le chiffrement MACsec de Direct Connect |
 
-#### 👤 Identity & Access Management (7 tests)
+#### 👤 Gestion Identité & Accès (7 tests)
 
-| # | Test | ISO 27001 Control | Description |
+| # | Test | Contrôle ISO 27001 | Description |
 |---|------|-------------------|-------------|
-| 27 | **IAM Password Policy** | A.9.4.3 | Validates password requirements (length, complexity, expiration) |
-| 28 | **MFA Enforcement** | A.9.4.3 | Checks MFA enabled for IAM users |
-| 29 | **Root Account Protection** | A.9.2.1 | Verifies root account MFA and access key rotation |
-| 30 | **IAM Access Key Rotation** | A.9.2.4 | Validates IAM access key age (max 90 days) |
-| 31 | **KMS Key Rotation** | A.8.24 | Checks KMS customer managed key rotation |
+| 27 | **Politique Mot de Passe IAM** | A.9.4.3 | Valide les exigences de mot de passe (longueur, complexité, expiration) |
+| 28 | **Application MFA** | A.9.4.3 | Vérifie que MFA est activé pour les utilisateurs IAM |
+| 29 | **Protection Compte Root** | A.9.2.1 | Vérifie le MFA du compte root et la rotation des clés d'accès |
+| 30 | **Rotation Clés d'Accès IAM** | A.9.2.4 | Valide l'âge des clés d'accès IAM (max 90 jours) |
+| 31 | **Rotation Clés KMS** | A.8.24 | Vérifie la rotation des clés KMS gérées par le client |
 
-#### 📊 Logging & Monitoring (10 tests)
+#### 📊 Journalisation & Surveillance (10 tests)
 
-| # | Test | ISO 27001 Control | Description |
+| # | Test | Contrôle ISO 27001 | Description |
 |---|------|-------------------|-------------|
-| 32 | **CloudTrail Logging** | A.8.15 | Verifies multi-region CloudTrail enabled |
-| 33 | **CloudTrail Log Validation** | A.8.16 | Checks CloudTrail log file validation enabled |
-| 34 | **CloudTrail Encryption** | A.8.24 | Validates CloudTrail log encryption with KMS |
-| 35 | **CloudWatch Log Retention** | A.8.15 | Ensures log groups have retention policies (90+ days) |
-| 36 | **CloudWatch Alarms** | A.8.16 | Checks CloudWatch alarm configuration |
-| 37 | **AWS Config Enabled** | A.8.16 | Verifies AWS Config recording configuration changes |
-| 38 | **GuardDuty Enabled** | A.8.16 | Checks GuardDuty threat detection (S3, EKS, Malware) |
-| 39 | **Security Hub Enabled** | A.8.16 | Validates Security Hub for centralized security monitoring |
-| 40 | **EventBridge Rules** | A.8.16 | Checks EventBridge rules for critical security events |
+| 32 | **Journalisation CloudTrail** | A.8.15 | Vérifie que CloudTrail multi-région est activé |
+| 33 | **Validation Logs CloudTrail** | A.8.16 | Vérifie que la validation des fichiers de logs CloudTrail est activée |
+| 34 | **Chiffrement CloudTrail** | A.8.24 | Valide le chiffrement des logs CloudTrail avec KMS |
+| 35 | **Rétention Logs CloudWatch** | A.8.15 | S'assure que les groupes de logs ont des politiques de rétention (90+ jours) |
+| 36 | **Alarmes CloudWatch** | A.8.16 | Vérifie la configuration des alarmes CloudWatch |
+| 37 | **AWS Config Activé** | A.8.16 | Vérifie qu'AWS Config enregistre les changements de configuration |
+| 38 | **GuardDuty Activé** | A.8.16 | Vérifie la détection de menaces GuardDuty (S3, EKS, Malware) |
+| 39 | **Security Hub Activé** | A.8.16 | Valide Security Hub pour la surveillance sécurité centralisée |
+| 40 | **Règles EventBridge** | A.8.16 | Vérifie les règles EventBridge pour les événements de sécurité critiques |
 
-**All tests mapped to ISO 27001:2022 controls (A.8.x, A.9.x)**
+**Tous les tests mappés aux contrôles ISO 27001:2022 (A.8.x, A.9.x)**
 
-### Recently Completed
+### Récemment Complété
 
-- ✅ **Phase 3 (20 tests)**: Advanced compliance tests completed
-  - Network security (WAF, API Gateway, VPN, Transit Gateway)
-  - Advanced encryption (Backup, SNS, CloudWatch Logs)
-  - Monitoring (GuardDuty, Security Hub, EventBridge)
-  - Storage (S3 versioning, ElastiCache, Redshift)
+- ✅ **Phase 3 (20 tests)** : Tests de conformité avancés complétés
+  - Sécurité réseau (WAF, API Gateway, VPN, Transit Gateway)
+  - Chiffrement avancé (Backup, SNS, CloudWatch Logs)
+  - Surveillance (GuardDuty, Security Hub, EventBridge)
+  - Stockage (versioning S3, ElastiCache, Redshift)
 
-### Coming Soon
+### Prochainement
 
-- 📊 **PDF Reports** - Executive summaries with charts and trend analysis
-- 📧 **Email Notifications** - Scheduled scans with automated alerts
-- 🛡️ **SOC 2 Framework** - Type I and Type II compliance testing
-- 📉 **Historical Trends** - Track compliance scores over time
-- 🔄 **CI/CD Integration** - GitHub Actions, GitLab CI, Jenkins plugins
-- 🌍 **Multi-Cloud** - Azure and GCP support
+- 📊 **Rapports PDF** - Résumés exécutifs avec graphiques et analyse de tendances
+- 📧 **Notifications Email** - Scans planifiés avec alertes automatisées
+- 🛡️ **Framework SOC 2** - Tests de conformité Type I et Type II
+- 📉 **Tendances Historiques** - Suivre les scores de conformité dans le temps
+- 🔄 **Intégration CI/CD** - Plugins GitHub Actions, GitLab CI, Jenkins
+- 🌍 **Multi-Cloud** - Support Azure et GCP
 
 ---
 
-## 💰 Pricing
+## 💰 Tarification
 
-### Early Access - Limited to 50 Founders
+### Early Access - Limité à 50 Fondateurs
 
-|  | Early Access (Founder) | Regular Price |
+|  | Early Access (Fondateur) | Prix Regular |
 |---|------------------------|---------------|
-| **Monthly** | €99 | €299 |
-| **Annual** | €1,188 | €3,588 |
-| **Savings** | **€2,400/year** | — |
-| **Price Guarantee** | **Locked Forever 🔒** | Subject to increase |
+| **Mensuel** | €99 | €299 |
+| **Annuel** | €1,188 | €3,588 |
+| **Économies** | **€2,400/an** | — |
+| **Garantie Prix** | **Verrouillé à Jamais 🔒** | Sujet à augmentation |
 
-### What's Included
+### Ce Qui Est Inclus
 
-✅ All 40 ISO 27001:2022 compliance tests
-✅ All features releasing in next 6 weeks
-✅ Unlimited AWS accounts
-✅ Unlimited test executions
-✅ JSON, Markdown, and PDF reports
-✅ Priority support
+✅ Tous les 40 tests de conformité ISO 27001:2022
+✅ Toutes les fonctionnalités sortant dans les 6 prochaines semaines
+✅ Comptes AWS illimités
+✅ Exécutions de tests illimitées
+✅ Rapports JSON, Markdown et PDF
+✅ Support prioritaire
 
-### Founder Benefits 🏆
+### Avantages Fondateurs 🏆
 
-- 💰 **Price locked at €99/month forever** - Even when we raise prices
-- 🏆 **Founder badge** on your profile
-- 🎯 **Priority feature requests** - Direct influence on roadmap
-- 💬 **Direct Slack channel** access to engineering team
-- ♾️ **Lifetime updates** included
+- 💰 **Prix verrouillé à €99/mois pour toujours** - Même si nous augmentons les prix
+- 🏆 **Badge fondateur** sur votre profil
+- 🎯 **Demandes de fonctionnalités prioritaires** - Influence directe sur la roadmap
+- 💬 **Canal Slack direct** avec l'équipe d'ingénierie
+- ♾️ **Mises à jour à vie** incluses
 
-### Get Early Access
+### Obtenir l'Early Access
 
-📧 **Email**: founders@compl.io
-🌐 **Website**: https://compl.io/early-access
+📧 **Email** : founders@compl.io
+🌐 **Site Web** : https://compl.io/early-access
 
-Limited to **first 50 customers** only. Price increases to €299/month after launch.
+Limité aux **50 premiers clients** seulement. Le prix passe à €299/mois après le lancement.
 
 ---
 
-## 🔐 Security
+## 🔐 Sécurité
 
-Complio is built with security-first principles:
+Complio est construit avec des principes de sécurité d'abord :
 
-- **Encrypted at Rest**: AES-256 encryption for all credentials
-- **Key Derivation**: PBKDF2 with 480,000 iterations (OWASP recommended)
-- **Secure Permissions**: All config files set to `chmod 600` (owner-only)
-- **Zero Logging**: Credentials never logged, filtered from all output
-- **Read-Only**: Only requires read permissions on AWS resources
-- **Signed Evidence**: SHA-256 cryptographic signatures for tamper detection
-- **Path Traversal Prevention**: Strict validation on all file operations
-- **Rate Limiting**: Client-side protection against brute-force attacks
-- **HMAC Verification**: Cryptographic verification for license validation (backend integration pending)
+- **Chiffré au Repos** : Chiffrement AES-256 pour tous les identifiants
+- **Dérivation de Clé** : PBKDF2 avec 480 000 itérations (recommandé OWASP)
+- **Permissions Sécurisées** : Tous les fichiers de config configurés à `chmod 600` (propriétaire uniquement)
+- **Zéro Journalisation** : Les identifiants ne sont jamais journalisés, filtrés de toutes les sorties
+- **Lecture Seule** : Nécessite seulement des permissions de lecture sur les ressources AWS
+- **Preuves Signées** : Signatures cryptographiques SHA-256 pour détection de falsification
+- **Prévention Traversée de Chemin** : Validation stricte sur toutes les opérations de fichiers
+- **Limitation de Débit** : Protection côté client contre les attaques par force brute
+- **Vérification HMAC** : Vérification cryptographique pour validation de licence (intégration backend en attente)
 
-**Security Audit**: All critical vulnerabilities fixed (3 CRITICAL, 2 MEDIUM issues resolved)
+**Audit de Sécurité** : Toutes les vulnérabilités critiques corrigées (3 CRITIQUE, 2 MOYEN résolus)
 
 ---
 
 ## 📚 Documentation
 
-- **[Installation Guide](docs/INSTALLATION.md)** - Detailed installation instructions
-- **[Quick Start](QUICKSTART.md)** - Get started in 5 minutes
-- **[Testing Guide](TESTING_GUIDE.md)** - Comprehensive testing documentation
-- **[Licensing Guide](docs/LICENSING.md)** - License activation and management
-- **[Development Guide](docs/DEVELOPMENT.md)** - Contributing and DEV MODE
-- **[Security Audit](SECURITY_AUDIT.md)** - Security assessment and fixes
-- **[Dependency Audit](DEPENDENCY_AUDIT.md)** - Dependency security review
+- **[Guide d'Installation](docs/INSTALLATION.md)** - Instructions d'installation détaillées
+- **[Démarrage Rapide](QUICKSTART.md)** - Commencer en 5 minutes
+- **[Guide de Tests](TESTING_GUIDE.md)** - Documentation de tests complète
+- **[Guide de Licence](docs/LICENSING.md)** - Activation et gestion de licence
+- **[Guide de Développement](docs/DEVELOPMENT.md)** - Contribution et MODE DEV
+- **[Audit de Sécurité](SECURITY_AUDIT.md)** - Évaluation et corrections de sécurité
+- **[Audit de Dépendances](DEPENDENCY_AUDIT.md)** - Revue de sécurité des dépendances
 
 ---
 
-## 🛠️ Development
+## 🛠️ Développement
 
-### Requirements
+### Prérequis
 
 - Python 3.11+
-- Poetry (package manager)
-- AWS account with credentials
+- Poetry (gestionnaire de paquets)
+- Compte AWS avec identifiants
 
-### Setup
+### Configuration
 
 ```bash
-# Clone repository
+# Cloner le dépôt
 git clone https://github.com/complio/complio.git
 cd complio
 
-# Install dependencies
+# Installer les dépendances
 poetry install
 
-# Run tests
+# Lancer les tests
 poetry run pytest -v
 
-# Expected: 160+ tests passing (includes 40 compliance tests + 33 security tests)
+# Attendu : 160+ tests réussis (inclut 40 tests de conformité + 33 tests de sécurité)
 ```
 
-### DEV MODE (for contributors)
+### MODE DEV (pour les contributeurs)
 
-Three bypass mechanisms for testing without a backend:
+Trois mécanismes de contournement pour tester sans backend :
 
 ```bash
-# 1. Environment variable (recommended)
+# 1. Variable d'environnement (recommandé)
 export COMPLIO_DEV_MODE=true
-complio scan  # Works without license
+complio scan  # Fonctionne sans licence
 
-# 2. Test license keys
+# 2. Clés de licence de test
 complio activate --license-key TEST-TEST-TEST-TEST
 
-# 3. Offline mode with localhost API
+# 3. Mode hors ligne avec API localhost
 export COMPLIO_LICENSE_API_URL=http://localhost:8000
 ```
 
-See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
+Voir [DEVELOPMENT.md](docs/DEVELOPMENT.md) pour les détails.
 
 ---
 
-## 📊 Development Status
+## 📊 Statut du Développement
 
-**Current Phase**: Week 5/10 - 40 Tests Complete ✅
-**Status**: ✅ Complete ISO 27001:2022 compliance testing coverage operational
+**Phase Actuelle** : Semaine 5/10 - 40 Tests Complétés ✅
+**Statut** : ✅ Couverture complète des tests de conformité ISO 27001:2022 opérationnelle
 
-### Completed Milestones
+### Jalons Complétés
 
-- ✅ **Week 1**: Secure credential encryption and storage
-- ✅ **Week 2**: Interactive CLI with rich terminal output
-- ✅ **Week 3**: AWS connector with boto3 integration
-- ✅ **Week 4**:
-  - Initial 4 compliance tests (S3, EC2, IAM, CloudTrail)
-  - Test runner with parallel execution
-  - Report generation (JSON and Markdown)
-  - Rich CLI with progress bars
-  - Early Access licensing system
-- ✅ **Week 5**:
-  - **Phase 1**: 4 foundation tests
-  - **Phase 2**: 8 core tests (storage, security, identity)
-  - **Phase 3**: 20 advanced tests (network, encryption, monitoring)
-  - **Total**: 40 ISO 27001:2022 compliance tests
-  - Security audit and critical vulnerability fixes
-  - Comprehensive test suite (160+ tests)
+- ✅ **Semaine 1** : Chiffrement et stockage sécurisés des identifiants
+- ✅ **Semaine 2** : CLI interactive avec sortie terminal enrichie
+- ✅ **Semaine 3** : Connecteur AWS avec intégration boto3
+- ✅ **Semaine 4** :
+  - 4 tests de conformité initiaux (S3, EC2, IAM, CloudTrail)
+  - Exécuteur de tests avec exécution parallèle
+  - Génération de rapports (JSON et Markdown)
+  - CLI enrichie avec barres de progression
+  - Système de licence Early Access
+- ✅ **Semaine 5** :
+  - **Phase 1** : 4 tests fondamentaux
+  - **Phase 2** : 8 tests principaux (stockage, sécurité, identité)
+  - **Phase 3** : 20 tests avancés (réseau, chiffrement, surveillance)
+  - **Total** : 40 tests de conformité ISO 27001:2022
+  - Audit de sécurité et corrections de vulnérabilités critiques
+  - Suite de tests complète (160+ tests)
 
-**Test Coverage**: 160+ tests passing (40 compliance + 33 security + unit/integration tests)
+**Couverture de Tests** : 160+ tests réussis (40 conformité + 33 sécurité + tests unitaires/intégration)
 
 ### Roadmap
 
-- **Week 6**: PDF report generation with charts
-- **Week 7**: Email notifications and scheduling
-- **Week 8**: SOC 2 compliance framework
-- **Week 9**: Historical trend analysis
-- **Week 10**: CI/CD integration and multi-cloud support
+- **Semaine 6** : Génération de rapports PDF avec graphiques
+- **Semaine 7** : Notifications email et planification
+- **Semaine 8** : Framework de conformité SOC 2
+- **Semaine 9** : Analyse de tendances historiques
+- **Semaine 10** : Intégration CI/CD et support multi-cloud
 
 ---
 
-## 🤝 Contributing
+## 🤝 Contribution
 
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
+Nous accueillons les contributions ! Veuillez consulter nos [Lignes Directrices de Contribution](CONTRIBUTING.md) pour les détails.
 
-### Development Setup
+### Configuration du Développement
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes with tests
-4. Run linters and tests (`poetry run black . && poetry run pytest`)
-5. Commit your changes (`git commit -m 'Add amazing feature'`)
-6. Push to the branch (`git push origin feature/amazing-feature`)
-7. Open a Pull Request
+1. Forker le dépôt
+2. Créer une branche de fonctionnalité (`git checkout -b feature/fonctionnalite-incroyable`)
+3. Faire vos modifications avec des tests
+4. Lancer les linters et tests (`poetry run black . && poetry run pytest`)
+5. Commiter vos modifications (`git commit -m 'Ajouter fonctionnalité incroyable'`)
+6. Pousser vers la branche (`git push origin feature/fonctionnalite-incroyable`)
+7. Ouvrir une Pull Request
 
 ---
 
-## 📄 License
+## 📄 Licence
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour les détails.
 
 ---
 
 ## 🙏 Support
 
-- **Email**: support@compl.io
-- **Issues**: https://github.com/complio/complio/issues
-- **Discussions**: https://github.com/complio/complio/discussions
+- **Email** : support@compl.io
+- **Issues** : https://github.com/complio/complio/issues
+- **Discussions** : https://github.com/complio/complio/discussions
 
 ---
 
-## ⭐ Show Your Support
+## ⭐ Montrez Votre Soutien
 
-If you find Complio useful, please consider:
+Si vous trouvez Complio utile, veuillez considérer :
 
-- ⭐ Starring the repository
-- 🐦 Sharing on social media
-- 📝 Writing a blog post or tutorial
-- 🎯 Becoming an Early Access founder
+- ⭐ Mettre une étoile au dépôt
+- 🐦 Partager sur les réseaux sociaux
+- 📝 Écrire un article de blog ou tutoriel
+- 🎯 Devenir un fondateur Early Access
 
 ---
 
-**Built with ❤️ by the Complio Team**
+**Construit avec ❤️ par l'Équipe Complio**
