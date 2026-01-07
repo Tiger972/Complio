@@ -78,6 +78,8 @@ def filter_credentials(logger: Any, method_name: str, event_dict: Dict[str, Any]
         - AWS Access Keys (AKIA...) → [REDACTED_AWS_ACCESS_KEY]
         - AWS Secret Keys (40 chars) → [REDACTED_AWS_SECRET_KEY]
         - AWS Session Tokens → [REDACTED_AWS_SESSION_TOKEN]
+        - AWS Account IDs (12 digits) → ****1234 (last 4 digits only)
+        - User IDs → ****W53X (last 4 chars only)
         - Passwords → [REDACTED_PASSWORD]
         - API Keys/Tokens → [REDACTED_API_KEY]
 
@@ -109,6 +111,16 @@ def filter_credentials(logger: Any, method_name: str, event_dict: Dict[str, Any]
 
             # Redact AWS Session Tokens
             value = AWS_SESSION_TOKEN_PATTERN.sub("[REDACTED_AWS_SESSION_TOKEN]", value)
+
+            # Mask AWS Account IDs (show last 4 digits only)
+            if any(acct_key in key.lower() for acct_key in ["account_id", "account"]):
+                if value.isdigit() and len(value) == 12:
+                    value = f"****{value[-4:]}"
+
+            # Mask User IDs (show last 4 chars only)
+            if any(user_key in key.lower() for user_key in ["user_id", "userid"]):
+                if len(value) > 4:
+                    value = f"****{value[-4:]}"
 
             # Redact passwords
             value = PASSWORD_PATTERN.sub(r'\1[REDACTED_PASSWORD]', value)
