@@ -12,12 +12,49 @@ Example:
 """
 
 import json
-from datetime import datetime
+import random
+import string
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
 from complio.core.runner import ScanResults
 from complio.tests_library.base import Severity, TestStatus
+
+
+def generate_scan_id() -> str:
+    """Generate a unique scan identifier.
+
+    Returns:
+        Unique scan ID in format: scan_YYYYMMDD_HHMMSS_abc123
+
+    Example:
+        >>> scan_id = generate_scan_id()
+        >>> print(scan_id)
+        'scan_20240115_162335_abc123'
+    """
+    timestamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
+    random_suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=6))
+    return f"scan_{timestamp}_{random_suffix}"
+
+
+def get_complio_version() -> str:
+    """Get Complio version.
+
+    Returns:
+        Version string
+
+    Example:
+        >>> version = get_complio_version()
+        >>> print(version)
+        '0.1.0'
+    """
+    try:
+        from complio.config.settings import get_settings
+        settings = get_settings()
+        return settings.VERSION
+    except Exception:
+        return "unknown"
 
 
 class ReportGenerator:
@@ -57,9 +94,14 @@ class ReportGenerator:
             else:
                 regional_tests.append(test_result.test_name)
 
+        # Generate unique scan ID
+        scan_id = generate_scan_id()
+
         report_data = {
             "scan_metadata": {
+                "scan_id": scan_id,
                 "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
+                "complio_version": get_complio_version(),
                 "region": results.region,
                 "execution_time_seconds": round(results.execution_time, 2),
                 "scope_note": "S3 and IAM are global services. Results apply to entire account. EC2 and CloudTrail are regional.",
