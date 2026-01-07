@@ -57,6 +57,37 @@ def get_complio_version() -> str:
         return "unknown"
 
 
+def sanitize_resource_name(name: str) -> str:
+    """Sanitize resource names to handle special characters safely.
+
+    Ensures resource names with Unicode characters, emojis, or other
+    special characters are safely displayable in reports without causing
+    encoding errors.
+
+    Args:
+        name: Resource name to sanitize
+
+    Returns:
+        Sanitized resource name that can be safely displayed
+
+    Example:
+        >>> sanitize_resource_name("bucket-émojis-🎉")
+        'bucket-émojis-🎉'
+        >>> sanitize_resource_name("test-\udcff-invalid")
+        'test-�-invalid'
+    """
+    if not isinstance(name, str):
+        return str(name)
+
+    try:
+        # Try to encode/decode to catch issues early
+        name.encode('utf-8').decode('utf-8')
+        return name
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        # Replace problematic characters with replacement character
+        return name.encode('utf-8', errors='replace').decode('utf-8')
+
+
 class ReportGenerator:
     """Generate compliance reports in various formats.
 
@@ -145,8 +176,8 @@ class ReportGenerator:
             # Add findings
             for finding in test_result.findings:
                 test_data["findings"].append({
-                    "resource_id": finding.resource_id,
-                    "resource_type": finding.resource_type,
+                    "resource_id": sanitize_resource_name(finding.resource_id),
+                    "resource_type": sanitize_resource_name(finding.resource_type),
                     "severity": finding.severity,  # Already a string due to use_enum_values=True
                     "title": finding.title,
                     "description": finding.description,
@@ -157,8 +188,8 @@ class ReportGenerator:
             # Add evidence
             for evidence in test_result.evidence:
                 test_data["evidence"].append({
-                    "resource_id": evidence.resource_id,
-                    "resource_type": evidence.resource_type,
+                    "resource_id": sanitize_resource_name(evidence.resource_id),
+                    "resource_type": sanitize_resource_name(evidence.resource_type),
                     "region": evidence.region,
                     "timestamp": evidence.timestamp.isoformat() if evidence.timestamp else None,
                     "data": evidence.data,
@@ -285,7 +316,9 @@ class ReportGenerator:
 
                     lines.append(f"#### {severity_emoji} {finding.severity}: {finding.title}")  # severity is already a string
                     lines.append("")
-                    lines.append(f"**Resource:** `{finding.resource_id}` ({finding.resource_type})")
+                    safe_resource_id = sanitize_resource_name(finding.resource_id)
+                    safe_resource_type = sanitize_resource_name(finding.resource_type)
+                    lines.append(f"**Resource:** `{safe_resource_id}` ({safe_resource_type})")
                     lines.append("")
                     lines.append(f"**Description:**")
                     lines.append(f"{finding.description}")

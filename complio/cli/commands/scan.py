@@ -32,6 +32,7 @@ from complio.licensing.exceptions import FeatureNotAvailableError
 from complio.licensing.validator import LicenseValidator
 from complio.reporters.generator import ReportGenerator
 from complio.utils.errors import handle_aws_error, validate_profile_exists, validate_region_format
+from complio.utils.history import save_scan_to_history
 from complio.utils.logger import get_logger
 
 
@@ -104,6 +105,17 @@ def validate_profile_param(ctx, param, value):
     help="AWS region to scan (uses profile's region if not specified)",
 )
 @click.option(
+    "--regions",
+    default=None,
+    help="Comma-separated list of regions to scan (e.g., 'us-east-1,eu-west-1')",
+)
+@click.option(
+    "--all-regions",
+    is_flag=True,
+    default=False,
+    help="Scan all available AWS regions (takes longer)",
+)
+@click.option(
     "--test",
     "test_id",
     default=None,
@@ -140,6 +152,8 @@ def scan(
     ctx: click.Context,
     profile: str,
     region: Optional[str],
+    regions: Optional[str],
+    all_regions: bool,
     test_id: Optional[str],
     output: Optional[Path],
     output_format: Optional[str],
@@ -161,6 +175,12 @@ def scan(
 
         # Scan specific region
         $ complio scan --region us-west-2
+
+        # Scan multiple regions
+        $ complio scan --regions us-east-1,eu-west-1,ap-southeast-2
+
+        # Scan all AWS regions
+        $ complio scan --all-regions
 
         # Save report to file
         $ complio scan --output report.json
@@ -202,123 +222,283 @@ def scan(
 
     # ========================================================================
 
-    # Determine region to scan
-    scan_region = region
-    if not scan_region:
-        # Try to get region from AWS config/profile
-        try:
-            import boto3
-            session = boto3.Session(profile_name=profile)
-            scan_region = session.region_name
-            if scan_region:
-                output_helper.info(f"Using region from AWS config: {scan_region}")
-            else:
-                # Fall back to us-east-1 if no region in config
+    # Validate mutually exclusive region options
+    region_options_count = sum([
+        region is not None,
+        regions is not None,
+        all_regions,
+    ])
+
+    if region_options_count > 1:
+        output_helper.error("Options --region, --regions, and --all-regions are mutually exclusive")
+        output_helper.info("Use only one of these options at a time")
+        raise click.Abort()
+
+    # Determine regions to scan
+    scan_regions = []
+
+    if all_regions:
+        # Get all AWS regions from the validation function
+        scan_regions = [
+            "us-east-1", "us-east-2", "us-west-1", "us-west-2",
+            "eu-west-1", "eu-west-2", "eu-west-3", "eu-central-1", "eu-north-1",
+            "ap-south-1", "ap-northeast-1", "ap-northeast-2", "ap-southeast-1", "ap-southeast-2",
+            "ca-central-1", "sa-east-1",
+        ]
+        output_helper.info(f"Scanning all {len(scan_regions)} AWS regions (this may take a while)")
+    elif regions:
+        # Parse comma-separated list
+        scan_regions = [r.strip() for r in regions.split(",")]
+        # Validate each region
+        for r in scan_regions:
+            if not validate_region_format(r):
+                output_helper.error(f"Invalid region format: '{r}'")
+                output_helper.info("Valid format: us-east-1, eu-west-3, ap-southeast-2, etc.")
+                raise click.Abort()
+            if not _validate_aws_region(r):
+                output_helper.error(f"Unknown AWS region: '{r}'")
+                output_helper.info("Valid regions: us-east-1, us-west-2, eu-west-1, eu-west-3, etc.")
+                raise click.Abort()
+        output_helper.info(f"Scanning {len(scan_regions)} regions: {', '.join(scan_regions)}")
+    else:
+        # Single region mode (existing behavior)
+        scan_region = region
+        if not scan_region:
+            # Try to get region from AWS config/profile
+            try:
+                import boto3
+                session = boto3.Session(profile_name=profile)
+                scan_region = session.region_name
+                if scan_region:
+                    output_helper.info(f"Using region from AWS config: {scan_region}")
+                else:
+                    # Fall back to us-east-1 if no region in config
+                    from complio.config.settings import get_settings
+                    settings = get_settings()
+                    scan_region = settings.default_region
+                    output_helper.info(f"No region in AWS config, using default: {scan_region}")
+            except Exception:
+                # If boto3 fails, use default
                 from complio.config.settings import get_settings
                 settings = get_settings()
                 scan_region = settings.default_region
-                output_helper.info(f"No region in AWS config, using default: {scan_region}")
-        except Exception:
-            # If boto3 fails, use default
-            from complio.config.settings import get_settings
-            settings = get_settings()
-            scan_region = settings.default_region
-            output_helper.info(f"Using default region: {scan_region}")
+                output_helper.info(f"Using default region: {scan_region}")
 
-    # Validate region
-    if not _validate_aws_region(scan_region):
-        output_helper.error(f"Invalid AWS region: {scan_region}")
-        output_helper.info("Valid regions include: us-east-1, us-west-2, eu-west-1, eu-west-3, eu-north-1, etc.")
+        # Validate region
+        if not _validate_aws_region(scan_region):
+            output_helper.error(f"Invalid AWS region: {scan_region}")
+            output_helper.info("Valid regions include: us-east-1, us-west-2, eu-west-1, eu-west-3, eu-north-1, etc.")
+            raise click.Abort()
+
+        # Convert single region to list for unified processing
+        scan_regions = [scan_region]
+
+    # ========================================================================
+    # MULTI-REGION SCANNING LOOP
+    # ========================================================================
+
+    # Store results from all regions
+    all_regional_results = []
+    failed_regions = []
+
+    # Determine which tests to run (before region loop)
+    if test_id:
+        # Run single test
+        registry = TestRegistry()
+        if not registry.test_exists(test_id):
+            output_helper.error(f"Test '{test_id}' not found")
+            available_tests = registry.get_test_ids()
+            output_helper.info(f"Available tests: {', '.join(available_tests)}")
+            raise click.Abort()
+
+        test_ids = [test_id]
+        output_helper.info(f"Running single test: {test_id}")
+    else:
+        # Run all tests
+        registry = TestRegistry()
+        test_ids = registry.get_test_ids()
+        output_helper.info(f"Running {len(test_ids)} compliance tests")
+
+    # Loop through each region
+    for region_index, scan_region in enumerate(scan_regions, 1):
+        try:
+            # Show region progress for multi-region scans
+            if len(scan_regions) > 1:
+                console.print(f"\n[bold cyan]Region {region_index}/{len(scan_regions)}: {scan_region}[/bold cyan]\n")
+
+            # Initialize AWS connector with standard credentials (no password needed)
+            # Reads from ~/.aws/credentials automatically
+            connector = AWSConnector(
+                profile_name=profile,
+                region=scan_region,
+                password=None,  # Use standard AWS credential chain
+            )
+
+            output_helper.success(f"Connecting to AWS region: {scan_region}")
+
+            if not connector.connect():
+                output_helper.error(f"Failed to connect to AWS region {scan_region}")
+                failed_regions.append(scan_region)
+                continue  # Skip to next region
+
+            # Validate credentials (only once for first region)
+            if region_index == 1:
+                account_info = connector.validate_credentials()
+                account_id = account_info.get("account_id", "unknown")
+                output_helper.info(f"Connected to AWS Account: {account_id}")
+
+            # Execute tests with progress bar
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                BarColumn(),
+                TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
+                TimeElapsedColumn(),
+                console=console,
+            ) as progress:
+                progress_task = progress.add_task(
+                    "[cyan]Running compliance tests...",
+                    total=len(test_ids),
+                )
+
+                # Define progress callback to update Rich progress bar
+                def progress_callback(test_name: str, current: int, total: int, scope: str = "regional") -> None:
+                    """Update progress bar after each test completes with scope information."""
+                    # Create scope label
+                    if scope == "global":
+                        scope_label = "[dim cyan](Global - All Regions)[/dim cyan]"
+                    else:
+                        scope_label = f"[dim cyan](Regional - {scan_region} only)[/dim cyan]"
+
+                    description = f"[cyan]Test {current}/{total}:[/cyan] {test_name} {scope_label}"
+                    progress.update(progress_task, completed=current, description=description)
+
+                # Initialize test runner with progress callback
+                runner = TestRunner(
+                    connector=connector,
+                    max_workers=4,
+                    progress_callback=progress_callback,
+                )
+
+                # Run tests
+                results = runner.run_tests(test_ids, parallel=parallel)
+
+                # Ensure progress is at 100%
+                progress.update(progress_task, completed=len(test_ids))
+
+            # Store results with region info
+            all_regional_results.append({
+                "region": scan_region,
+                "results": results,
+            })
+
+            # For single region, display results immediately
+            if len(scan_regions) == 1:
+                # Generate and display scan ID for reference
+                from complio.reporters.generator import generate_scan_id
+                scan_id = generate_scan_id()
+                console.print(f"\n📋 Scan ID: [cyan]{scan_id}[/cyan]")
+                console.print("   [dim]Reference this ID when contacting support[/dim]\n")
+
+                # Save scan to history for later reference
+                try:
+                    history_path = save_scan_to_history(scan_id, results, scan_region)
+                    logger.info("scan_saved_to_history", scan_id=scan_id, path=str(history_path))
+                except Exception as e:
+                    logger.warning("failed_to_save_history", scan_id=scan_id, error=str(e))
+                    # Don't fail the scan if history saving fails
+
+                # Display results summary
+                _display_results_summary(console, results)
+
+                # Display detailed findings
+                _display_findings(console, results)
+            else:
+                # For multi-region, show brief summary per region
+                console.print(f"\n[bold]Results for {scan_region}:[/bold]")
+                console.print(f"  Score: {results.overall_score}%")
+                console.print(f"  Passed: {results.passed_tests}/{results.total_tests}")
+                console.print(f"  Failed: {results.failed_tests}")
+
+        except Exception as e:
+            # Log error but continue with other regions
+            logger.error("region_scan_failed", region=scan_region, error=str(e))
+            output_helper.error(f"Scan failed for region {scan_region}: {str(e)}")
+            failed_regions.append(scan_region)
+            continue
+
+    # ========================================================================
+    # MULTI-REGION RESULTS AGGREGATION
+    # ========================================================================
+
+    # If multiple regions, display aggregated results
+    if len(scan_regions) > 1:
+        console.print(f"\n[bold cyan]Multi-Region Scan Summary[/bold cyan]\n")
+
+        # Display summary table
+        from rich.table import Table
+        summary_table = Table(title="Regional Results", show_header=True)
+        summary_table.add_column("Region", style="cyan")
+        summary_table.add_column("Score", style="magenta", justify="right")
+        summary_table.add_column("Passed", style="green", justify="right")
+        summary_table.add_column("Failed", style="red", justify="right")
+        summary_table.add_column("Status", style="bold")
+
+        for regional_data in all_regional_results:
+            region = regional_data["region"]
+            results = regional_data["results"]
+
+            score_display = f"{results.overall_score}%"
+            if results.overall_score >= 90:
+                score_display = f"[green]{score_display}[/green]"
+            elif results.overall_score >= 70:
+                score_display = f"[yellow]{score_display}[/yellow]"
+            else:
+                score_display = f"[red]{score_display}[/red]"
+
+            status = "✅ COMPLIANT" if results.overall_score >= 90 else "❌ NON-COMPLIANT"
+
+            summary_table.add_row(
+                region,
+                score_display,
+                str(results.passed_tests),
+                str(results.failed_tests),
+                status,
+            )
+
+        console.print(summary_table)
+        console.print()
+
+        if failed_regions:
+            console.print(f"[yellow]⚠️ Failed to scan {len(failed_regions)} region(s): {', '.join(failed_regions)}[/yellow]\n")
+
+        # Calculate aggregate statistics
+        total_regions_scanned = len(all_regional_results)
+        avg_score = sum(r["results"].overall_score for r in all_regional_results) / total_regions_scanned if total_regions_scanned > 0 else 0
+        worst_region = min(all_regional_results, key=lambda r: r["results"].overall_score) if total_regions_scanned > 0 else None
+        best_region = max(all_regional_results, key=lambda r: r["results"].overall_score) if total_regions_scanned > 0 else None
+
+        console.print(f"[bold]Aggregate Statistics:[/bold]")
+        console.print(f"  Total Regions Scanned: {total_regions_scanned}")
+        console.print(f"  Average Score: {avg_score:.1f}%")
+        if worst_region:
+            console.print(f"  Worst Region: {worst_region['region']} ({worst_region['results'].overall_score}%)")
+        if best_region:
+            console.print(f"  Best Region: {best_region['region']} ({best_region['results'].overall_score}%)")
+        console.print()
+
+        # Use the worst region's results for final status determination
+        if worst_region:
+            results = worst_region["results"]
+    else:
+        # Single region - results already displayed above
+        results = all_regional_results[0]["results"] if all_regional_results else None
+
+    if not results:
+        output_helper.error("All region scans failed")
         raise click.Abort()
 
     try:
-        # Initialize AWS connector with standard credentials (no password needed)
-        # Reads from ~/.aws/credentials automatically
-        connector = AWSConnector(
-            profile_name=profile,
-            region=scan_region,
-            password=None,  # Use standard AWS credential chain
-        )
-
-        output_helper.success(f"Connecting to AWS region: {scan_region}")
-
-        if not connector.connect():
-            output_helper.error("Failed to connect to AWS")
-            raise click.Abort()
-
-        # Validate credentials
-        account_info = connector.validate_credentials()
-        account_id = account_info.get("account_id", "unknown")
-        output_helper.info(f"Connected to AWS Account: {account_id}")
-
-        # Determine which tests to run
-        if test_id:
-            # Run single test
-            registry = TestRegistry()
-            if not registry.test_exists(test_id):
-                output_helper.error(f"Test '{test_id}' not found")
-                available_tests = registry.get_test_ids()
-                output_helper.info(f"Available tests: {', '.join(available_tests)}")
-                raise click.Abort()
-
-            test_ids = [test_id]
-            output_helper.info(f"Running single test: {test_id}")
-        else:
-            # Run all tests
-            registry = TestRegistry()
-            test_ids = registry.get_test_ids()
-            output_helper.info(f"Running {len(test_ids)} compliance tests")
-
-        # Execute tests with progress bar
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            BarColumn(),
-            TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
-            TimeElapsedColumn(),
-            console=console,
-        ) as progress:
-            progress_task = progress.add_task(
-                "[cyan]Running compliance tests...",
-                total=len(test_ids),
-            )
-
-            # Define progress callback to update Rich progress bar
-            def progress_callback(test_name: str, current: int, total: int, scope: str = "regional") -> None:
-                """Update progress bar after each test completes with scope information."""
-                # Create scope label
-                if scope == "global":
-                    scope_label = "[dim cyan](Global - All Regions)[/dim cyan]"
-                else:
-                    scope_label = f"[dim cyan](Regional - {scan_region} only)[/dim cyan]"
-
-                description = f"[cyan]Test {current}/{total}:[/cyan] {test_name} {scope_label}"
-                progress.update(progress_task, completed=current, description=description)
-
-            # Initialize test runner with progress callback
-            runner = TestRunner(
-                connector=connector,
-                max_workers=4,
-                progress_callback=progress_callback,
-            )
-
-            # Run tests
-            results = runner.run_tests(test_ids, parallel=parallel)
-
-            # Ensure progress is at 100%
-            progress.update(progress_task, completed=len(test_ids))
-
-        # Generate and display scan ID for reference
-        from complio.reporters.generator import generate_scan_id
-        scan_id = generate_scan_id()
-        console.print(f"\n📋 Scan ID: [cyan]{scan_id}[/cyan]")
-        console.print("   [dim]Reference this ID when contacting support[/dim]\n")
-
-        # Display results summary
-        _display_results_summary(console, results)
-
-        # Display detailed findings
-        _display_findings(console, results)
 
         # Save or display report
         if output:

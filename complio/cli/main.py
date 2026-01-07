@@ -51,6 +51,8 @@ def cli(ctx: click.Context) -> None:
       license          Show license information and pricing
       activate         Activate a license key
       scan             Run compliance tests
+      history          View past scan results
+      compare          Compare two scans
       list-profiles    Show all stored credential profiles
       remove-profile   Delete a credential profile
       deactivate       Deactivate the current license
@@ -439,6 +441,18 @@ from complio.cli.commands.deactivate import deactivate
 cli.add_command(activate)
 cli.add_command(license_info)
 cli.add_command(deactivate)
+
+
+# ============================================================================
+# HISTORY COMMANDS
+# ============================================================================
+
+# Import and register history commands
+from complio.cli.commands.history import history, compare, clear_history_cmd
+
+cli.add_command(history)
+cli.add_command(compare)
+cli.add_command(clear_history_cmd)
 
 
 # ============================================================================
