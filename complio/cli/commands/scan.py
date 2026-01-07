@@ -640,13 +640,16 @@ def _list_available_tests(console: Console) -> None:
         "sns_encryption": "A.8.24",
         "cloudwatch_logs_encryption": "A.8.24",
         "vpn_security": "A.8.22",
-        # Phase 3 Week 2: 6 Medium Tests (partial)
+        # Phase 3 Week 2: 9 Medium Tests (complete)
         "nacl_configuration": "A.8.20",
         "alb_nlb_security": "A.8.22",
         "cloudfront_https": "A.8.24",
         "transit_gateway_security": "A.8.22",
         "vpc_endpoints_security": "A.8.22",
         "network_firewall": "A.8.20",
+        "direct_connect_security": "A.8.22",
+        "cloudwatch_alarms": "A.8.16",
+        "config_enabled": "A.8.16",
     }
 
     for test_id in registry.get_test_ids():
