@@ -42,14 +42,6 @@ Complio automatise les tests de conformité pour l'infrastructure cloud, vous ai
 pip install complio
 ```
 
-### Depuis les sources
-
-```bash
-git clone https://github.com/complio/complio.git
-cd complio
-poetry install
-```
-
 ---
 
 ## ⚡ Démarrage Rapide
@@ -82,9 +74,6 @@ complio scan
 
 # Scanner un test spécifique
 complio scan --test s3_encryption
-
-# Exécuter en parallèle (10x plus rapide)
-complio scan --parallel
 
 # Scanner une région spécifique
 complio scan --region eu-west-3
@@ -236,7 +225,7 @@ Résultats par Catégorie
 
 ### Avantages Fondateurs 🏆
 
-- 💰 **Prix verrouillé à €99/mois pour toujours** - Même si nous augmentons les prix
+- 💰 **Prix verrouillé à €99/mois pendant 6 mois**
 - 🏆 **Badge fondateur** sur votre profil
 - 🎯 **Demandes de fonctionnalités prioritaires** - Influence directe sur la roadmap
 - 💬 **Canal Slack direct** avec l'équipe
@@ -247,7 +236,7 @@ Résultats par Catégorie
 📧 **Email** : andy.piquionne@complio.tech
 🌐 **Site Web** : https://complio.tech/
 
-Limité aux **50 premiers clients** seulement. Le prix passe à €299/mois après le lancement.
+Limité aux **5 premiers clients** seulement. Le prix passe à €299/mois après le lancement.
 
 ---
 
