@@ -42,6 +42,7 @@ poetry.lock
 .pytest_cache/
 htmlcov/
 .tox/
+coverage.xml
 
 # Secrets
 .env
