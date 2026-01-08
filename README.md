@@ -1,4 +1,4 @@
-# Complio - Plateforme de Conformité-as-Code
+# Complio - Compliance-as-Code
 
 [![Version Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![Licence](https://img.shields.io/badge/license-MIT-green)](LICENSE)
