@@ -60,8 +60,8 @@ poetry install
 # Configuration interactive des identifiants (chiffrés avec AES-256)
 complio configure
 
-# Ou utiliser un profil AWS existant
-complio configure --profile production
+# Ou utiliser AWS CLI
+aws configure
 ```
 
 ### 2. Activer la Licence
@@ -224,7 +224,6 @@ Résultats par Catégorie
 | **Mensuel** | €99 | €299 |
 | **Annuel** | €1,188 | €3,588 |
 | **Économies** | **€2,400/an** | — |
-| **Garantie Prix** | **Verrouillé à Jamais 🔒** | Sujet à augmentation |
 
 ### Ce Qui Est Inclus
 
@@ -240,13 +239,13 @@ Résultats par Catégorie
 - 💰 **Prix verrouillé à €99/mois pour toujours** - Même si nous augmentons les prix
 - 🏆 **Badge fondateur** sur votre profil
 - 🎯 **Demandes de fonctionnalités prioritaires** - Influence directe sur la roadmap
-- 💬 **Canal Slack direct** avec l'équipe d'ingénierie
-- ♾️ **Mises à jour à vie** incluses
+- 💬 **Canal Slack direct** avec l'équipe
+
 
 ### Obtenir l'Early Access
 
-📧 **Email** : founders@compl.io
-🌐 **Site Web** : https://compl.io/early-access
+📧 **Email** : andy.piquionne@complio.tech
+🌐 **Site Web** : https://complio.tech/
 
 Limité aux **50 premiers clients** seulement. Le prix passe à €299/mois après le lancement.
 
@@ -279,50 +278,6 @@ Complio est construit avec des principes de sécurité d'abord :
 - **[Guide de Développement](docs/DEVELOPMENT.md)** - Contribution et MODE DEV
 - **[Audit de Sécurité](SECURITY_AUDIT.md)** - Évaluation et corrections de sécurité
 - **[Audit de Dépendances](DEPENDENCY_AUDIT.md)** - Revue de sécurité des dépendances
-
----
-
-## 🛠️ Développement
-
-### Prérequis
-
-- Python 3.11+
-- Poetry (gestionnaire de paquets)
-- Compte AWS avec identifiants
-
-### Configuration
-
-```bash
-# Cloner le dépôt
-git clone https://github.com/complio/complio.git
-cd complio
-
-# Installer les dépendances
-poetry install
-
-# Lancer les tests
-poetry run pytest -v
-
-# Attendu : 160+ tests réussis (inclut 40 tests de conformité + 33 tests de sécurité)
-```
-
-### MODE DEV (pour les contributeurs)
-
-Trois mécanismes de contournement pour tester sans backend :
-
-```bash
-# 1. Variable d'environnement (recommandé)
-export COMPLIO_DEV_MODE=true
-complio scan  # Fonctionne sans licence
-
-# 2. Clés de licence de test
-complio activate --license-key TEST-TEST-TEST-TEST
-
-# 3. Mode hors ligne avec API localhost
-export COMPLIO_LICENSE_API_URL=http://localhost:8000
-```
-
-Voir [DEVELOPMENT.md](docs/DEVELOPMENT.md) pour les détails.
 
 ---
 
@@ -362,22 +317,6 @@ Voir [DEVELOPMENT.md](docs/DEVELOPMENT.md) pour les détails.
 
 ---
 
-## 🤝 Contribution
-
-Nous accueillons les contributions ! Veuillez consulter nos [Lignes Directrices de Contribution](CONTRIBUTING.md) pour les détails.
-
-### Configuration du Développement
-
-1. Forker le dépôt
-2. Créer une branche de fonctionnalité (`git checkout -b feature/fonctionnalite-incroyable`)
-3. Faire vos modifications avec des tests
-4. Lancer les linters et tests (`poetry run black . && poetry run pytest`)
-5. Commiter vos modifications (`git commit -m 'Ajouter fonctionnalité incroyable'`)
-6. Pousser vers la branche (`git push origin feature/fonctionnalite-incroyable`)
-7. Ouvrir une Pull Request
-
----
-
 ## 📄 Licence
 
 Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour les détails.
@@ -386,21 +325,16 @@ Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour les dé
 
 ## 🙏 Support
 
-- **Email** : support@compl.io
-- **Issues** : https://github.com/complio/complio/issues
-- **Discussions** : https://github.com/complio/complio/discussions
+- **Email** : andy.piquonne@complio.tech
 
 ---
 
 ## ⭐ Montrez Votre Soutien
 
-Si vous trouvez Complio utile, veuillez considérer :
+Si vous trouvez Complio utile, vous pouvez :
 
 - ⭐ Mettre une étoile au dépôt
 - 🐦 Partager sur les réseaux sociaux
 - 📝 Écrire un article de blog ou tutoriel
 - 🎯 Devenir un fondateur Early Access
 
----
-
-**Construit avec ❤️ par l'Équipe Complio**
