@@ -185,14 +185,6 @@ Résultats par Catégorie
 
 **Tous les tests mappés aux contrôles ISO 27001:2022 (A.8.x, A.9.x)**
 
-### Récemment Complété
-
-- ✅ **Phase 3 (20 tests)** : Tests de conformité avancés complétés
-  - Sécurité réseau (WAF, API Gateway, VPN, Transit Gateway)
-  - Chiffrement avancé (Backup, SNS, CloudWatch Logs)
-  - Surveillance (GuardDuty, Security Hub, EventBridge)
-  - Stockage (versioning S3, ElastiCache, Redshift)
-
 ### Prochainement
 
 - 📊 **Rapports PDF** - Résumés exécutifs avec graphiques et analyse de tendances
