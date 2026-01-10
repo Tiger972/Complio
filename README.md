@@ -224,49 +224,23 @@ Complio est construit avec des principes de sécurité d'abord :
 
 ## 📚 Documentation
 
-- **[Guide d'Installation](docs/INSTALLATION.md)** - Instructions d'installation détaillées
-- **[Démarrage Rapide](QUICKSTART.md)** - Commencer en 5 minutes
-- **[Guide de Tests](TESTING_GUIDE.md)** - Documentation de tests complète
-- **[Guide de Licence](docs/LICENSING.md)** - Activation et gestion de licence
-- **[Guide de Développement](docs/DEVELOPMENT.md)** - Contribution et MODE DEV
-- **[Audit de Sécurité](SECURITY_AUDIT.md)** - Évaluation et corrections de sécurité
-- **[Audit de Dépendances](DEPENDENCY_AUDIT.md)** - Revue de sécurité des dépendances
+- **[Guide d'Installation] - https://www.complio.tech/documentation/getting-started/introduction
 
 ---
 
 ## 📊 Statut du Développement
 
-**Phase Actuelle** : Semaine 5/10 - 40 Tests Complétés ✅
+**Phase Actuelle** : 40 Tests Complétés ✅
 **Statut** : ✅ Couverture complète des tests de conformité ISO 27001:2022 opérationnelle
 
-### Jalons Complétés
-
-- ✅ **Semaine 1** : Chiffrement et stockage sécurisés des identifiants
-- ✅ **Semaine 2** : CLI interactive avec sortie terminal enrichie
-- ✅ **Semaine 3** : Connecteur AWS avec intégration boto3
-- ✅ **Semaine 4** :
-  - 4 tests de conformité initiaux (S3, EC2, IAM, CloudTrail)
-  - Exécuteur de tests avec exécution parallèle
-  - Génération de rapports (JSON et Markdown)
-  - CLI enrichie avec barres de progression
-  - Système de licence Early Access
-- ✅ **Semaine 5** :
-  - **Phase 1** : 4 tests fondamentaux
-  - **Phase 2** : 8 tests principaux (stockage, sécurité, identité)
-  - **Phase 3** : 20 tests avancés (réseau, chiffrement, surveillance)
-  - **Total** : 40 tests de conformité ISO 27001:2022
-  - Audit de sécurité et corrections de vulnérabilités critiques
-  - Suite de tests complète (160+ tests)
-
-**Couverture de Tests** : 160+ tests réussis (40 conformité + 33 sécurité + tests unitaires/intégration)
 
 ### Roadmap
 
-- **Semaine 6** : Génération de rapports PDF avec graphiques
-- **Semaine 7** : Notifications email et planification
-- **Semaine 8** : Framework de conformité SOC 2
-- **Semaine 9** : Analyse de tendances historiques
-- **Semaine 10** : Intégration CI/CD et support multi-cloud
+- Génération de rapports PDF avec graphiques
+- Notifications email et planification
+- Framework de conformité SOC 2
+- Analyse de tendances historiques
+- Intégration CI/CD et support multi-cloud
 
 ---
 
