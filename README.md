@@ -204,42 +204,6 @@ Résultats par Catégorie
 
 ---
 
-## 💰 Tarification
-
-### Early Access - Limité à 50 Fondateurs
-
-|  | Early Access (Fondateur) | Prix Regular |
-|---|------------------------|---------------|
-| **Mensuel** | €99 | €299 |
-| **Annuel** | €1,188 | €3,588 |
-| **Économies** | **€2,400/an** | — |
-
-### Ce Qui Est Inclus
-
-✅ Tous les 40 tests de conformité ISO 27001:2022
-✅ Toutes les fonctionnalités sortant dans les 6 prochaines semaines
-✅ Comptes AWS illimités
-✅ Exécutions de tests illimitées
-✅ Rapports JSON, Markdown et PDF
-✅ Support prioritaire
-
-### Avantages Fondateurs 🏆
-
-- 💰 **Prix verrouillé à €99/mois pendant 6 mois**
-- 🏆 **Badge fondateur** sur votre profil
-- 🎯 **Demandes de fonctionnalités prioritaires** - Influence directe sur la roadmap
-- 💬 **Canal Slack direct** avec l'équipe
-
-
-### Obtenir l'Early Access
-
-📧 **Email** : andy.piquionne@complio.tech
-🌐 **Site Web** : https://complio.tech/
-
-Limité aux **5 premiers clients** seulement. Le prix passe à €299/mois après le lancement.
-
----
-
 ## 🔐 Sécurité
 
 Complio est construit avec des principes de sécurité d'abord :
