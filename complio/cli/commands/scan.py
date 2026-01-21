@@ -28,8 +28,6 @@ from complio.cli.output import ComplianceOutput
 from complio.connectors.aws.client import AWSConnector
 from complio.core.registry import TestRegistry
 from complio.core.runner import TestRunner
-from complio.licensing.exceptions import FeatureNotAvailableError
-from complio.licensing.validator import LicenseValidator
 from complio.reporters.generator import ReportGenerator
 from complio.utils.errors import handle_aws_error, validate_profile_exists, validate_region_format
 from complio.utils.history import save_scan_to_history
@@ -202,24 +200,7 @@ def scan(
         return
 
     # ========================================================================
-    # LICENSE VALIDATION - GATE SCANNING FEATURE
-    # ========================================================================
-
-    # Check if scanning is allowed under current license
-    try:
-        validator = LicenseValidator()
-        validator.require_feature("scanning", required_tier="early_access")
-
-        # Log license tier for debugging
-        tier = validator.get_current_tier()
-        logger.info("license_check_passed", tier=tier, feature="scanning")
-
-    except FeatureNotAvailableError as e:
-        # Display upgrade message
-        console.print(str(e), style="yellow")
-        logger.warning("scanning_blocked_by_license", tier=validator.get_current_tier())
-        raise click.Abort()
-
+    # SCAN EXECUTION
     # ========================================================================
 
     # Validate mutually exclusive region options
@@ -541,7 +522,7 @@ def scan(
     except click.exceptions.Exit:
         # Let Exit exceptions pass through to Click
         raise
-    except (click.exceptions.Abort, FeatureNotAvailableError):
+    except click.exceptions.Abort:
         # Let these exceptions pass through
         raise
     except Exception as e:
