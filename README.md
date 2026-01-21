@@ -295,42 +295,18 @@ Human-readable Markdown with:
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
+**Phase Actuelle** : 40 Tests Complétés ✅
+**Statut** : ✅ Couverture complète des tests de conformité ISO 27001:2022 opérationnelle
 
-### Development Setup
-
-```bash
-# Clone repository
-git clone https://github.com/Tiger972/complio.git
-cd complio
-
-# Install with Poetry
-poetry install
 
 # Run tests
 poetry run pytest
 
-# Run linters
-poetry run black .
-poetry run ruff check .
-poetry run mypy complio
-```
-
-### Running Tests
-
-```bash
-# All tests
-poetry run pytest
-
-# Unit tests only
-poetry run pytest tests/unit
-
-# Integration tests (requires AWS credentials)
-poetry run pytest tests/integration
-
-# With coverage
-poetry run pytest --cov=complio --cov-report=html
-```
+- Génération de rapports PDF avec graphiques
+- Notifications email et planification
+- Framework de conformité SOC 2
+- Analyse de tendances historiques
+- Intégration CI/CD et support multi-cloud
 
 ---
 
