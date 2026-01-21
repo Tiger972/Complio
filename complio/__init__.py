@@ -1,33 +1,25 @@
 """
-Complio - Compliance-as-Code Platform
+Complio - Open Source ISO 27001 Compliance Scanner for AWS
 
 Automated ISO 27001 infrastructure compliance testing for AWS.
 
 Example:
-    >>> from complio import CredentialManager
-    >>> manager = CredentialManager()
-    >>> manager.encrypt_credentials(
-    ...     access_key="AKIAIOSFODNN7EXAMPLE",
-    ...     secret_key="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-    ...     password="StrongPassword123!",
-    ...     profile_name="production"
-    ... )
+    >>> from complio import AWSConnector
+    >>> from complio.core.registry import TestRegistry
+    >>> from complio.core.runner import TestRunner
+    >>>
+    >>> connector = AWSConnector("default", "us-east-1")
+    >>> connector.connect()
+    >>>
+    >>> runner = TestRunner(connector)
+    >>> results = runner.run_all()
 """
 
-from complio.utils.crypto import CredentialManager
 from complio.utils.exceptions import (
     AWSConnectionError,
     AWSCredentialsError,
     AWSError,
     ComplioError,
-    CredentialError,
-    CredentialNotFoundError,
-    CredentialStorageError,
-    CryptoError,
-    DecryptionError,
-    EncryptionError,
-    InvalidCredentialsError,
-    InvalidPasswordError,
     InvalidRegionError,
     ValidationError,
 )
@@ -39,8 +31,6 @@ __version__ = "0.1.0"
 __all__ = [
     # Version
     "__version__",
-    # Credential Management
-    "CredentialManager",
     # Configuration
     "ComplioSettings",
     "get_settings",
@@ -48,17 +38,7 @@ __all__ = [
     "AWSConnector",
     # Exceptions - Base
     "ComplioError",
-    "CryptoError",
-    "CredentialError",
     "AWSError",
-    # Exceptions - Crypto
-    "EncryptionError",
-    "DecryptionError",
-    # Exceptions - Credentials
-    "InvalidCredentialsError",
-    "InvalidPasswordError",
-    "CredentialStorageError",
-    "CredentialNotFoundError",
     # Exceptions - AWS
     "AWSConnectionError",
     "AWSCredentialsError",
