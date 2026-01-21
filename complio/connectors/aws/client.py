@@ -37,8 +37,7 @@ from botocore.exceptions import ClientError, NoCredentialsError, PartialCredenti
 
 from complio.config.settings import get_settings
 from complio.connectors.base import CloudConnector
-from complio.utils.crypto import CredentialManager
-from complio.utils.exceptions import AWSConnectionError, AWSCredentialsError, CredentialNotFoundError
+from complio.utils.exceptions import AWSConnectionError, AWSCredentialsError
 from complio.utils.logger import get_logger, log_aws_api_call
 
 logger = get_logger(__name__)
@@ -70,25 +69,22 @@ class AWSConnector(CloudConnector):
         self,
         profile_name: str,
         region: Optional[str] = None,
-        password: Optional[str] = None,
     ) -> None:
         """Initialize AWS connector.
 
         Args:
             profile_name: Name of credential profile (from ~/.aws/credentials)
             region: AWS region (defaults to settings.default_region)
-            password: Optional password for encrypted credentials (legacy mode only)
 
         Example:
-            >>> # Uses standard AWS credentials (no password)
             >>> connector = AWSConnector("default", "us-east-1")
+            >>> connector.connect()
         """
         settings = get_settings()
         region = region or settings.default_region
 
         super().__init__(profile_name=profile_name, region=region)
 
-        self.password = password
         self.session: Optional[Session] = None
         self._clients: Dict[str, Any] = {}
         self._account_id: Optional[str] = None
@@ -115,44 +111,19 @@ class AWSConnector(CloudConnector):
         logger.info("connecting_to_aws", profile=self.profile_name, region=self.region)
 
         try:
-            # If password is provided, use encrypted credentials (legacy mode)
-            if self.password:
-                logger.debug("using_encrypted_credentials", profile=self.profile_name)
-                manager = CredentialManager()
+            # Use standard AWS credential chain
+            # This reads from:
+            # 1. ~/.aws/credentials (AWS config file)
+            # 2. Environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
+            # 3. IAM role (for EC2 instances)
+            # 4. Other boto3 credential providers
+            logger.debug("using_standard_aws_credentials", profile=self.profile_name)
 
-                # Decrypt credentials
-                try:
-                    credentials = manager.decrypt_credentials(
-                        password=self.password,
-                        profile_name=self.profile_name
-                    )
-                except CredentialNotFoundError as e:
-                    raise AWSCredentialsError(
-                        f"Profile '{self.profile_name}' not found in encrypted storage.",
-                        details={"profile": self.profile_name}
-                    ) from e
-
-                # Create boto3 session with explicit credentials
-                self.session = boto3.Session(
-                    aws_access_key_id=credentials["access_key"],
-                    aws_secret_access_key=credentials["secret_key"],
-                    aws_session_token=credentials.get("session_token"),
-                    region_name=self.region
-                )
-            else:
-                # Use standard AWS credential chain (default behavior)
-                # This reads from:
-                # 1. ~/.aws/credentials (AWS config file)
-                # 2. Environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
-                # 3. IAM role (for EC2 instances)
-                # 4. Other boto3 credential providers
-                logger.debug("using_standard_aws_credentials", profile=self.profile_name)
-
-                # Create boto3 session using profile from ~/.aws/credentials
-                self.session = boto3.Session(
-                    profile_name=self.profile_name if self.profile_name != "default" else None,
-                    region_name=self.region
-                )
+            # Create boto3 session using profile from ~/.aws/credentials
+            self.session = boto3.Session(
+                profile_name=self.profile_name if self.profile_name != "default" else None,
+                region_name=self.region
+            )
 
             self.connected = True
             logger.info("aws_connection_established", profile=self.profile_name, region=self.region)
