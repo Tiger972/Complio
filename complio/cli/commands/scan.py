@@ -307,12 +307,11 @@ def scan(
             if len(scan_regions) > 1:
                 console.print(f"\n[bold cyan]Region {region_index}/{len(scan_regions)}: {scan_region}[/bold cyan]\n")
 
-            # Initialize AWS connector with standard credentials (no password needed)
+            # Initialize AWS connector with standard credentials
             # Reads from ~/.aws/credentials automatically
             connector = AWSConnector(
                 profile_name=profile,
-                region=scan_region,
-                password=None,  # Use standard AWS credential chain
+                region=scan_region
             )
 
             output_helper.success(f"Connecting to AWS region: {scan_region}")
