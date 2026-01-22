@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "complio"
-version = "0.1.0"
+version = "0.1.1"
 description = "Open Source ISO 27001 Compliance Scanner for AWS - 40 automated tests"
 authors = ["Complio Team <andy.piquonne@complio.tech>"]
 maintainers = ["Complio Team <andy.piquonne@complio.tech>"]
