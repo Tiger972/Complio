@@ -39,7 +39,7 @@ Complio aide les équipes DevSecOps à réussir leurs audits plus rapidement en 
 
 ### Installation
 ```bash
-pip install complio
+pipx install complio
 ```
 
 ### Premier Scan
