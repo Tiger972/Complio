@@ -400,8 +400,17 @@ def scan(
                         account_id=account_id,
                     )
                     logger.info("pdf_report_generated", path=str(pdf_path))
+                except ImportError as e:
+                    # WeasyPrint not installed
+                    logger.warning("weasyprint_not_installed", error=str(e))
+                    if verbose:
+                        console.print(f"[yellow]⚠[/yellow] PDF generation skipped: WeasyPrint not available")
+                        console.print(f"[dim]  Install with: pip install weasyprint[/dim]")
                 except Exception as e:
+                    # Other PDF generation errors
                     logger.warning("failed_to_generate_pdf", error=str(e))
+                    if verbose:
+                        console.print(f"[yellow]⚠[/yellow] PDF generation failed: {str(e)}")
                     # Don't fail the scan if PDF generation fails
 
                 # Display results using new formatter
