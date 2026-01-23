@@ -198,20 +198,23 @@ def _filter_value(value: Any) -> Any:
 # ============================================================================
 
 
-def setup_logging() -> None:
+def setup_logging(verbose: bool = False) -> None:
     """Configure structured logging for the application.
 
     Sets up:
-    - Console handler with colored output (if enabled)
+    - Console handler with colored output (only if verbose=True)
     - File handler with rotation (if enabled)
     - Credential filtering processor
     - JSON formatting for file logs
     - Structured event dict format
 
+    Args:
+        verbose: If True, show structured logs in console. If False, only log to file.
+
     Called automatically when getting a logger.
 
     Example:
-        >>> setup_logging()
+        >>> setup_logging(verbose=True)
         >>> logger = logging.getLogger("complio")
         >>> logger.info("Application started")
     """
@@ -221,9 +224,12 @@ def setup_logging() -> None:
     log_level = getattr(logging, settings.log_level)
 
     # Configure stdlib logging
+    # If not verbose, set console output to WARNING or higher to suppress INFO/DEBUG logs
+    console_level = log_level if verbose else logging.WARNING
     logging.basicConfig(
         format="%(message)s",
-        level=log_level,
+        level=console_level,
+        handlers=[],  # We'll add handlers manually
     )
 
     # Silence noisy libraries
@@ -249,6 +255,21 @@ def setup_logging() -> None:
         logger_factory=structlog.stdlib.LoggerFactory(),
         cache_logger_on_first_use=True,
     )
+
+    # Get root logger
+    root_logger = logging.getLogger()
+
+    # Add console handler only if verbose mode is enabled
+    if verbose:
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(log_level)
+        console_handler.setFormatter(
+            structlog.stdlib.ProcessorFormatter(
+                processor=JSONRenderer(),
+                foreign_pre_chain=shared_processors,
+            )
+        )
+        root_logger.addHandler(console_handler)
 
     # Set up file logging if enabled
     if settings.log_to_file:
@@ -276,7 +297,6 @@ def setup_logging() -> None:
         )
 
         # Add to root logger
-        root_logger = logging.getLogger()
         root_logger.addHandler(file_handler)
 
         # Set file permissions to 600
@@ -287,11 +307,12 @@ def setup_logging() -> None:
 _logging_configured = False
 
 
-def get_logger(name: str) -> structlog.stdlib.BoundLogger:
+def get_logger(name: str, verbose: bool = False) -> structlog.stdlib.BoundLogger:
     """Get a structured logger instance.
 
     Args:
         name: Logger name (usually __name__)
+        verbose: If True, show logs in console (default: False = file only)
 
     Returns:
         Structured logger with credential filtering
@@ -303,7 +324,10 @@ def get_logger(name: str) -> structlog.stdlib.BoundLogger:
     """
     global _logging_configured
     if not _logging_configured:
-        setup_logging()
+        # Read verbose setting from environment/settings if not explicitly provided
+        settings = get_settings()
+        verbose_mode = verbose or settings.verbose
+        setup_logging(verbose=verbose_mode)
         _logging_configured = True
 
     return structlog.get_logger(name)
