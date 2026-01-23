@@ -378,7 +378,7 @@ def scan(
             if len(scan_regions) == 1:
                 # Generate scan ID
                 from complio.reporters.generator import generate_scan_id
-                from complio.cli.formatters import display_scan_results, generate_pdf_report
+                from complio.cli.formatters import display_scan_results
 
                 scan_id = generate_scan_id()
 
@@ -390,20 +390,6 @@ def scan(
                     logger.warning("failed_to_save_history", scan_id=scan_id, error=str(e))
                     # Don't fail the scan if history saving fails
 
-                # Generate PDF report
-                pdf_path = None
-                try:
-                    pdf_path = generate_pdf_report(
-                        results=results,
-                        scan_id=scan_id,
-                        region=scan_region,
-                        account_id=account_id,
-                    )
-                    logger.info("pdf_report_generated", path=str(pdf_path))
-                except Exception as e:
-                    logger.warning("failed_to_generate_pdf", error=str(e))
-                    # Don't fail the scan if PDF generation fails
-
                 # Display results using new formatter
                 display_scan_results(
                     results=results,
@@ -411,7 +397,6 @@ def scan(
                     region=scan_region,
                     account_id=account_id,
                     execution_time=results.execution_time,
-                    pdf_path=pdf_path,
                     console=console,
                 )
             else:

@@ -43,6 +43,7 @@ def cli(ctx: click.Context) -> None:
     \b
     Commands:
         scan            Run ISO 27001 compliance tests
+        remediation     Generate remediation report from scan
         history         View past scan results
         compare         Compare two scans
         clear-history   Clear scan history
@@ -51,6 +52,9 @@ def cli(ctx: click.Context) -> None:
     Examples:
         # Run compliance scan
         complio scan
+
+        # Generate remediation report
+        complio remediation scan_20260123_114704_tdrkba
 
         # View scan history
         complio history
@@ -88,6 +92,15 @@ from complio.cli.commands.history import history, compare, clear_history_cmd
 cli.add_command(history)
 cli.add_command(compare)
 cli.add_command(clear_history_cmd)
+
+
+# ============================================================================
+# REMEDIATION COMMAND
+# ============================================================================
+
+from complio.cli.commands.remediation import remediation
+
+cli.add_command(remediation)
 
 
 # ============================================================================

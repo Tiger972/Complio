@@ -45,7 +45,6 @@ def display_scan_results(
     region: str,
     account_id: str,
     execution_time: float,
-    pdf_path: Optional[Path] = None,
     console: Optional[Console] = None,
 ) -> None:
     """Display scan results in concise, professional format.
@@ -56,7 +55,6 @@ def display_scan_results(
         region: AWS region scanned
         account_id: AWS account ID (will be masked)
         execution_time: Execution time in seconds
-        pdf_path: Optional path to generated PDF report
         console: Optional Rich console (creates new one if None)
 
     Example:
@@ -65,8 +63,7 @@ def display_scan_results(
         ...     scan_id="scan_20260122_172348_6g155r",
         ...     region="eu-west-3",
         ...     account_id="631919637571",
-        ...     execution_time=12.1,
-        ...     pdf_path=Path("~/.complio/reports/scan.pdf")
+        ...     execution_time=12.1
         ... )
     """
     if console is None:
@@ -142,8 +139,7 @@ def display_scan_results(
 
     # Display footer with links
     console.print("─" * console.width)
-    if pdf_path:
-        console.print(f"📄 Report: [cyan]{pdf_path}[/cyan]")
+    console.print(f"🔧 Remediation: [cyan]complio remediation {scan_id}[/cyan]")
     console.print(f"💡 Details: [dim]complio show <test_id>[/dim]")
     console.print(f"📋 Scan ID: [cyan]{scan_id}[/cyan]")
     console.print()
