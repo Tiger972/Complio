@@ -31,15 +31,21 @@ def ensure_history_dir() -> Path:
     Returns:
         Path to history directory
 
+    Raises:
+        OSError: If directory cannot be created
+
     Example:
         >>> history_dir = ensure_history_dir()
         >>> print(history_dir)
         PosixPath('/home/user/.complio/history')
     """
-    SCAN_HISTORY_DIR.mkdir(parents=True, exist_ok=True)
-    # Set directory permissions to 700 (owner only)
-    SCAN_HISTORY_DIR.chmod(0o700)
-    return SCAN_HISTORY_DIR
+    try:
+        SCAN_HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+        # Set directory permissions to 700 (owner only)
+        SCAN_HISTORY_DIR.chmod(0o700)
+        return SCAN_HISTORY_DIR
+    except OSError as e:
+        raise OSError(f"Failed to create history directory {SCAN_HISTORY_DIR}: {e}")
 
 
 def save_scan_to_history(scan_id: str, results: ScanResults, region: str, account_id: Optional[str] = None) -> Path:
@@ -58,35 +64,61 @@ def save_scan_to_history(scan_id: str, results: ScanResults, region: str, accoun
         >>> save_scan_to_history("scan_20260107_162335_abc123", results, "eu-west-3", "****1234")
         PosixPath('/home/user/.complio/history/scan_20260107_162335_abc123.json')
     """
-    history_dir = ensure_history_dir()
+    from complio.utils.logger import get_logger
+    logger = get_logger(__name__)
+
+    try:
+        history_dir = ensure_history_dir()
+        logger.debug("history_dir_ensured", path=str(history_dir))
+    except Exception as e:
+        logger.error("failed_to_create_history_dir", error=str(e))
+        raise
+
     filepath = history_dir / f"{scan_id}.json"
+    logger.debug("preparing_to_save_scan", filepath=str(filepath))
 
     # Prepare history data - save FULL results for remediation generation
-    history_data = {
-        "scan_id": scan_id,
-        "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
-        "region": region,
-        "account_id": account_id or "unknown",
-        "summary": {
-            "total_tests": results.total_tests,
-            "passed_tests": results.passed_tests,
-            "failed_tests": results.failed_tests,
-            "error_tests": results.error_tests,
-            "overall_score": results.overall_score,
-            "compliance_status": "COMPLIANT" if results.overall_score >= 90 else "NON_COMPLIANT",
-            "execution_time_seconds": round(results.execution_time, 2),
-        },
-        # Save FULL test results including findings for remediation
-        "results": results.model_dump(),
-    }
+    try:
+        history_data = {
+            "scan_id": scan_id,
+            "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
+            "region": region,
+            "account_id": account_id or "unknown",
+            "summary": {
+                "total_tests": results.total_tests,
+                "passed_tests": results.passed_tests,
+                "failed_tests": results.failed_tests,
+                "error_tests": results.error_tests,
+                "overall_score": results.overall_score,
+                "compliance_status": "COMPLIANT" if results.overall_score >= 90 else "NON_COMPLIANT",
+                "execution_time_seconds": round(results.execution_time, 2),
+            },
+            # Save FULL test results including findings for remediation
+            "results": results.model_dump(),
+        }
+        logger.debug("history_data_prepared", tests=results.total_tests, findings=sum(len(tr.findings) for tr in results.test_results))
+    except Exception as e:
+        logger.error("failed_to_prepare_history_data", error=str(e))
+        raise
 
     # Save to file
-    with open(filepath, 'w') as f:
-        json.dump(history_data, f, indent=2)
+    try:
+        with open(filepath, 'w') as f:
+            json.dump(history_data, f, indent=2)
+        logger.debug("history_file_written", filepath=str(filepath))
+    except Exception as e:
+        logger.error("failed_to_write_history_file", filepath=str(filepath), error=str(e))
+        raise
 
     # Set file permissions to 600 (owner read/write only)
-    filepath.chmod(0o600)
+    try:
+        filepath.chmod(0o600)
+        logger.debug("file_permissions_set", filepath=str(filepath))
+    except Exception as e:
+        logger.warning("failed_to_set_permissions", filepath=str(filepath), error=str(e))
+        # Don't fail if permissions can't be set
 
+    logger.info("scan_saved_successfully", scan_id=scan_id, filepath=str(filepath))
     return filepath
 
 
