@@ -470,7 +470,27 @@ def load_scan_from_history(scan_id: str) -> tuple[ScanResults, str, str]:
 
     # Parse scan results with better error handling
     try:
-        results = ScanResults(**data["results"])
+        from complio.tests_library.base import TestResult
+
+        results_data = data["results"]
+
+        # Reconstruct TestResult objects from dicts
+        # test_results are stored as dicts, need to convert back to TestResult objects
+        test_results = [TestResult(**tr) for tr in results_data["test_results"]]
+
+        # Create ScanResults with reconstructed test_results
+        results = ScanResults(
+            test_results=test_results,
+            total_tests=results_data.get("total_tests", 0),
+            passed_tests=results_data.get("passed_tests", 0),
+            failed_tests=results_data.get("failed_tests", 0),
+            error_tests=results_data.get("error_tests", 0),
+            overall_score=results_data.get("overall_score", 0.0),
+            execution_time=results_data.get("execution_time", 0.0),
+            region=results_data.get("region", ""),
+            timestamp=results_data.get("timestamp", 0.0),
+        )
+
     except KeyError as e:
         # Provide helpful error message about missing keys
         available_keys = list(data.keys())
