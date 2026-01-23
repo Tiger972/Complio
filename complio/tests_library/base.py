@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from complio.connectors.aws.client import AWSConnector
+from complio.utils.json_encoder import ComplioJSONEncoder
 from complio.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -116,7 +117,7 @@ class Evidence(BaseModel):
         }
 
         # Sort keys for deterministic hashing
-        canonical_json = json.dumps(canonical_data, sort_keys=True)
+        canonical_json = json.dumps(canonical_data, cls=ComplioJSONEncoder, sort_keys=True)
 
         # Calculate SHA-256
         return hashlib.sha256(canonical_json.encode()).hexdigest()
