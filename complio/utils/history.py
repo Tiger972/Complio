@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from complio.core.runner import ScanResults
+from complio.utils.json_encoder import ComplioJSONEncoder
 
 
 # History directory location
@@ -118,7 +119,7 @@ def save_scan_to_history(scan_id: str, results: ScanResults, region: str, accoun
     # Save to file
     try:
         with open(filepath, 'w') as f:
-            json.dump(history_data, f, indent=2)
+            json.dump(history_data, f, cls=ComplioJSONEncoder, indent=2)
         logger.debug("history_file_written", filepath=str(filepath))
     except Exception as e:
         logger.error("failed_to_write_history_file", filepath=str(filepath), error=str(e))
