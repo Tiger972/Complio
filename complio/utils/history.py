@@ -79,6 +79,20 @@ def save_scan_to_history(scan_id: str, results: ScanResults, region: str, accoun
 
     # Prepare history data - save FULL results for remediation generation
     try:
+        # Convert ScanResults dataclass to dict
+        # ScanResults is a dataclass, but test_results are Pydantic models
+        results_dict = {
+            "test_results": [tr.model_dump() for tr in results.test_results],
+            "total_tests": results.total_tests,
+            "passed_tests": results.passed_tests,
+            "failed_tests": results.failed_tests,
+            "error_tests": results.error_tests,
+            "overall_score": results.overall_score,
+            "execution_time": results.execution_time,
+            "region": results.region,
+            "timestamp": results.timestamp,
+        }
+
         history_data = {
             "scan_id": scan_id,
             "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
@@ -94,7 +108,7 @@ def save_scan_to_history(scan_id: str, results: ScanResults, region: str, accoun
                 "execution_time_seconds": round(results.execution_time, 2),
             },
             # Save FULL test results including findings for remediation
-            "results": results.model_dump(),
+            "results": results_dict,
         }
         logger.debug("history_data_prepared", tests=results.total_tests, findings=sum(len(tr.findings) for tr in results.test_results))
     except Exception as e:
