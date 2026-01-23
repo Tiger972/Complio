@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from complio.config.settings import get_settings
 from complio.core.runner import ScanResults
 from complio.tests_library.base import Finding, TestResult
+from complio.utils.json_encoder import ComplioJSONEncoder
 from complio.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -429,7 +430,7 @@ def generate_remediation_report(
 
     # Write JSON
     with open(output_path, 'w') as f:
-        json.dump(report.model_dump(), f, indent=2)
+        json.dump(report.model_dump(), f, cls=ComplioJSONEncoder, indent=2)
 
     logger.info("remediation_report_generated", path=str(output_path), findings=len(all_findings))
 

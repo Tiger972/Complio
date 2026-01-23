@@ -20,6 +20,7 @@ from typing import Any, Dict, List
 
 from complio.core.runner import ScanResults
 from complio.tests_library.base import Severity, TestStatus
+from complio.utils.json_encoder import ComplioJSONEncoder
 
 
 def generate_scan_id() -> str:
@@ -198,7 +199,7 @@ class ReportGenerator:
 
             report_data["test_results"].append(test_data)
 
-        return json.dumps(report_data, indent=2)
+        return json.dumps(report_data, cls=ComplioJSONEncoder, indent=2)
 
     def generate_markdown(self, results: ScanResults) -> str:
         """Generate Markdown format report.
