@@ -390,8 +390,14 @@ def scan(
                     history_path = save_scan_to_history(scan_id, results, scan_region, masked_account)
                     logger.info("scan_saved_to_history", scan_id=scan_id, path=str(history_path))
                 except Exception as e:
-                    logger.warning("failed_to_save_history", scan_id=scan_id, error=str(e))
-                    # Don't fail the scan if history saving fails
+                    # Log the error with full details
+                    logger.error("failed_to_save_history", scan_id=scan_id, error=str(e), error_type=type(e).__name__)
+                    # Show warning to user
+                    console.print(f"[yellow]⚠ Warning:[/yellow] Failed to save scan to history: {str(e)}")
+                    console.print(f"[dim]  Scan results are still available, but won't appear in 'complio history'[/dim]")
+                    if verbose:
+                        import traceback
+                        console.print(f"[dim]{traceback.format_exc()}[/dim]")
 
                 # Display results using new formatter
                 display_scan_results(
