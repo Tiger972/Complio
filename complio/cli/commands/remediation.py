@@ -81,6 +81,19 @@ def remediation(scan_id: str, output: str = None) -> None:
                 "Use 'complio history' to list available scans"
             )
             return
+        except KeyError as e:
+            # Better error message for missing keys in scan file
+            output_helper.error(
+                "Failed to load scan data",
+                str(e)
+            )
+            return
+        except ValueError as e:
+            output_helper.error(
+                "Failed to parse scan data",
+                str(e)
+            )
+            return
 
         # Check if there are any findings
         total_findings = sum(len(tr.findings) for tr in results.test_results)

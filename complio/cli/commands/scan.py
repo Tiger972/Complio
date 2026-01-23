@@ -289,6 +289,7 @@ def scan(
     # Store results from all regions
     all_regional_results = []
     failed_regions = []
+    account_id = "unknown"  # Will be set during credential validation
 
     # Determine which tests to run (before region loop)
     if test_id:
@@ -384,7 +385,9 @@ def scan(
 
                 # Save scan to history for later reference
                 try:
-                    history_path = save_scan_to_history(scan_id, results, scan_region)
+                    from complio.cli.formatters import mask_account_id
+                    masked_account = mask_account_id(account_id)
+                    history_path = save_scan_to_history(scan_id, results, scan_region, masked_account)
                     logger.info("scan_saved_to_history", scan_id=scan_id, path=str(history_path))
                 except Exception as e:
                     logger.warning("failed_to_save_history", scan_id=scan_id, error=str(e))
