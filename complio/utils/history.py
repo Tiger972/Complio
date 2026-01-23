@@ -42,29 +42,31 @@ def ensure_history_dir() -> Path:
     return SCAN_HISTORY_DIR
 
 
-def save_scan_to_history(scan_id: str, results: ScanResults, region: str) -> Path:
+def save_scan_to_history(scan_id: str, results: ScanResults, region: str, account_id: Optional[str] = None) -> Path:
     """Save scan results to local history.
 
     Args:
         scan_id: Unique scan identifier
         results: Scan results to save
         region: AWS region that was scanned
+        account_id: AWS account ID (masked, optional)
 
     Returns:
         Path to saved history file
 
     Example:
-        >>> save_scan_to_history("scan_20260107_162335_abc123", results, "eu-west-3")
+        >>> save_scan_to_history("scan_20260107_162335_abc123", results, "eu-west-3", "****1234")
         PosixPath('/home/user/.complio/history/scan_20260107_162335_abc123.json')
     """
     history_dir = ensure_history_dir()
     filepath = history_dir / f"{scan_id}.json"
 
-    # Prepare history data
+    # Prepare history data - save FULL results for remediation generation
     history_data = {
         "scan_id": scan_id,
         "timestamp": datetime.fromtimestamp(results.timestamp).isoformat(),
         "region": region,
+        "account_id": account_id or "unknown",
         "summary": {
             "total_tests": results.total_tests,
             "passed_tests": results.passed_tests,
@@ -74,17 +76,8 @@ def save_scan_to_history(scan_id: str, results: ScanResults, region: str) -> Pat
             "compliance_status": "COMPLIANT" if results.overall_score >= 90 else "NON_COMPLIANT",
             "execution_time_seconds": round(results.execution_time, 2),
         },
-        "test_results": [
-            {
-                "test_id": tr.test_id,
-                "test_name": tr.test_name,
-                "status": tr.status,
-                "passed": tr.passed,
-                "score": tr.score,
-                "findings_count": len(tr.findings),
-            }
-            for tr in results.test_results
-        ],
+        # Save FULL test results including findings for remediation
+        "results": results.model_dump(),
     }
 
     # Save to file

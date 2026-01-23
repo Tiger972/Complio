@@ -458,14 +458,28 @@ def load_scan_from_history(scan_id: str) -> tuple[ScanResults, str, str]:
         raise FileNotFoundError(f"Scan '{scan_id}' not found in {history_dir}")
 
     # Load JSON
-    with open(scan_file, 'r') as f:
-        data = json.load(f)
+    try:
+        with open(scan_file, 'r') as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Invalid JSON in scan file: {e}")
 
     # Extract region and account_id from metadata
     region = data.get("region", "unknown")
     account_id = data.get("account_id", "unknown")
 
-    # Parse scan results
-    results = ScanResults(**data["results"])
+    # Parse scan results with better error handling
+    try:
+        results = ScanResults(**data["results"])
+    except KeyError as e:
+        # Provide helpful error message about missing keys
+        available_keys = list(data.keys())
+        raise KeyError(
+            f"Key {e} not found in scan data. "
+            f"Available keys: {', '.join(available_keys)}. "
+            f"This may be due to an old scan format. Try running a new scan."
+        )
+    except Exception as e:
+        raise ValueError(f"Failed to parse scan results: {e}")
 
     return results, region, account_id
