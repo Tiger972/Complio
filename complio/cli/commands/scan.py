@@ -145,6 +145,13 @@ def validate_profile_param(ctx, param, value):
     default=False,
     help="List all available tests and exit",
 )
+@click.option(
+    "--verbose",
+    "-v",
+    is_flag=True,
+    default=False,
+    help="Show detailed logs (debug mode)",
+)
 @click.pass_context
 def scan(
     ctx: click.Context,
@@ -157,6 +164,7 @@ def scan(
     output_format: Optional[str],
     parallel: bool,
     list_tests: bool,
+    verbose: bool,
 ) -> None:
     """Run compliance tests on AWS infrastructure.
 
@@ -192,7 +200,7 @@ def scan(
     """
     console = Console()
     output_helper = ComplianceOutput()
-    logger = get_logger(__name__)
+    logger = get_logger(__name__, verbose=verbose)
 
     # List tests and exit if requested
     if list_tests:
@@ -323,35 +331,29 @@ def scan(
 
             # Validate credentials (only once for first region)
             if region_index == 1:
+                from complio.cli.formatters import mask_account_id, display_connection_info
+
                 account_info = connector.validate_credentials()
                 account_id = account_info.get("account_id", "unknown")
-                output_helper.info(f"Connected to AWS Account: {account_id}")
+                display_connection_info(console, account_id, scan_region)
 
-            # Execute tests with progress bar
+            # Execute tests with simplified progress bar
             with Progress(
                 SpinnerColumn(),
                 TextColumn("[progress.description]{task.description}"),
                 BarColumn(),
                 TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
-                TimeElapsedColumn(),
                 console=console,
             ) as progress:
                 progress_task = progress.add_task(
-                    "[cyan]Running compliance tests...",
+                    f"[cyan]Running {len(test_ids)} compliance tests...",
                     total=len(test_ids),
                 )
 
-                # Define progress callback to update Rich progress bar
+                # Define simplified progress callback
                 def progress_callback(test_name: str, current: int, total: int, scope: str = "regional") -> None:
-                    """Update progress bar after each test completes with scope information."""
-                    # Create scope label
-                    if scope == "global":
-                        scope_label = "[dim cyan](Global - All Regions)[/dim cyan]"
-                    else:
-                        scope_label = f"[dim cyan](Regional - {scan_region} only)[/dim cyan]"
-
-                    description = f"[cyan]Test {current}/{total}:[/cyan] {test_name} {scope_label}"
-                    progress.update(progress_task, completed=current, description=description)
+                    """Update progress bar with simple counter."""
+                    progress.update(progress_task, completed=current)
 
                 # Initialize test runner with progress callback
                 runner = TestRunner(
@@ -374,11 +376,11 @@ def scan(
 
             # For single region, display results immediately
             if len(scan_regions) == 1:
-                # Generate and display scan ID for reference
+                # Generate scan ID
                 from complio.reporters.generator import generate_scan_id
+                from complio.cli.formatters import display_scan_results, generate_pdf_report
+
                 scan_id = generate_scan_id()
-                console.print(f"\n📋 Scan ID: [cyan]{scan_id}[/cyan]")
-                console.print("   [dim]Reference this ID when contacting support[/dim]\n")
 
                 # Save scan to history for later reference
                 try:
@@ -388,11 +390,30 @@ def scan(
                     logger.warning("failed_to_save_history", scan_id=scan_id, error=str(e))
                     # Don't fail the scan if history saving fails
 
-                # Display results summary
-                _display_results_summary(console, results)
+                # Generate PDF report
+                pdf_path = None
+                try:
+                    pdf_path = generate_pdf_report(
+                        results=results,
+                        scan_id=scan_id,
+                        region=scan_region,
+                        account_id=account_id,
+                    )
+                    logger.info("pdf_report_generated", path=str(pdf_path))
+                except Exception as e:
+                    logger.warning("failed_to_generate_pdf", error=str(e))
+                    # Don't fail the scan if PDF generation fails
 
-                # Display detailed findings
-                _display_findings(console, results)
+                # Display results using new formatter
+                display_scan_results(
+                    results=results,
+                    scan_id=scan_id,
+                    region=scan_region,
+                    account_id=account_id,
+                    execution_time=results.execution_time,
+                    pdf_path=pdf_path,
+                    console=console,
+                )
             else:
                 # For multi-region, show brief summary per region
                 console.print(f"\n[bold]Results for {scan_region}:[/bold]")
@@ -480,7 +501,7 @@ def scan(
 
     try:
 
-        # Save or display report
+        # Save report if --output is specified
         if output:
             # Auto-detect format from extension if not specified
             if not output_format:
@@ -494,14 +515,7 @@ def scan(
 
             generator = ReportGenerator()
             generator.save_report(results, output, output_format)
-            output_helper.success(f"Report saved to: {output}")
-        else:
-            # Display markdown report to console
-            generator = ReportGenerator()
-            if output_format == "json":
-                console.print(generator.generate_json(results))
-            else:
-                console.print(generator.generate_markdown(results))
+            console.print(f"[green]✓[/green] Report saved to: [cyan]{output}[/cyan]")
 
         # Exit with appropriate code
         if results.overall_score < 70:
@@ -648,53 +662,3 @@ def _list_available_tests(console: Console) -> None:
     console.print(table)
 
 
-def _display_results_summary(console: Console, results) -> None:
-    """Display test results summary table."""
-    table = Table(title="Scan Results Summary", show_header=True)
-    table.add_column("Metric", style="cyan")
-    table.add_column("Value", style="green")
-
-    table.add_row("Total Tests", str(results.total_tests))
-    table.add_row("Passed", f"✅ {results.passed_tests}")
-    table.add_row("Failed", f"❌ {results.failed_tests}")
-    table.add_row("Errors", f"⚠️ {results.error_tests}")
-    table.add_row("Overall Score", f"{results.overall_score}%")
-    table.add_row("Execution Time", f"{results.execution_time:.2f}s")
-
-    console.print()
-    console.print(table)
-    console.print()
-
-
-def _display_findings(console: Console, results) -> None:
-    """Display findings by severity."""
-    # Count findings by severity (using strings since use_enum_values=True)
-    severity_counts = {
-        "critical": 0,
-        "high": 0,
-        "medium": 0,
-        "low": 0,
-    }
-
-    for test_result in results.test_results:
-        for finding in test_result.findings:
-            if finding.severity in severity_counts:
-                severity_counts[finding.severity] += 1
-
-    # Display critical and high findings
-    critical_and_high = []
-    for test_result in results.test_results:
-        for finding in test_result.findings:
-            if finding.severity in ["critical", "high"]:
-                critical_and_high.append((test_result.test_name, finding))
-
-    if critical_and_high:
-        console.print("[bold red]🚨 Critical & High Severity Findings:[/bold red]")
-        console.print()
-
-        for test_name, finding in critical_and_high:
-            severity_color = "red" if finding.severity == "critical" else "orange1"
-            console.print(f"[{severity_color}]● {finding.severity}:[/{severity_color}] {finding.title}")
-            console.print(f"  Test: {test_name}")
-            console.print(f"  Resource: {finding.resource_id}")
-            console.print()
